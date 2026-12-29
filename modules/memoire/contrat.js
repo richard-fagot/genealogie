@@ -2,15 +2,16 @@
 import * as L from './interne/lectures.js';
 import { enregistrerReperes, lireReperes, situer } from './interne/reperes.js';
 import { localiser, manqueLieu } from './interne/localisation.js';
+import { direProchaine, prochaineVue } from './interne/dichotomie.js';
 import { afficherDate } from '../../commun/dates.js';
 import { sauvegarder, restaurer, sauvegardeDuJour } from './interne/sauvegarde.js';
 
 export const {
   enregistrerRegistre, enregistrerVue, enregistrerActe, garderRelecture, decouperActe, enregistrerSignature, lireSignature, lireSignatures, statuerSignature, apercuVue,
-  lireVue, lireActe, lireMention, nonLocalises, actesDeVue, vuesAvecImage, retirerImage, compter, etatRegistre,
+  lireVue, lireActe, lireMention, nonLocalises, actesDeVue, vuesAvecImage, retirerImage, compter, etatRegistre, reindexer,
   chercher, noterRecherche, lireRecherche, lireRecherches, registresDe, registresNonNotes, dejaCherche, integrerDepot,
 } = L;
-export { localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
+export { prochaineVue, localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
 
 const ligneActe = (x) => `A${x.id} ${x.type} ${afficherDate(x.date) || 'sans date'}, ${x.lieu ?? 'lieu ?'} : ${x.personnes ?? '-'}${x.lecture === 'partielle' ? ' [partiel]' : ''}${x.reserve ? ' [réservé]' : ''}${x.lieux?.length ? ` | ${x.lieux.join(' ; ')}` : ''}`;
 const ISSUE = { trouve: 'trouvé', absent: 'absent', lacune: 'LACUNE, source manquante', incomplet: 'INCOMPLET' };
@@ -24,10 +25,6 @@ export const commandes = {
   vue: {
     aide: '<json> {registre,numero,fichier | tuiles,colonnes,lignes,date_debut,date_fin,releve,reserve}', json: true,
     faire: async (a, o) => { const r = await enregistrerVue(a, o); return [`V${r.id}`, r.alerte]; },
-  },
-  acte: {
-    aide: '<json> {type,date,lieu,texte,lecture,doutes,reference,langue,traduction,traduit_par,sans_transcription:"raison",vues:[id],zones:{"id de vue":[g,h,l,h en %]} | sans_localisation:"raison",mentions:[{role,nom,prenoms…}]} ; avec id : complète', json: true,
-    faire: (a, o) => { const r = enregistrerActe(a, o); return `A${r.id} mentions ${r.mentions.map((m) => `M${m}`).join(' ')}`; },
   },
   apercu: { aide: '<vue> [--largeur 900] image réduite', faire: (a, o, [v]) => apercuVue(a, num(v), o.largeur && +o.largeur) },
   decouper: { aide: '<acte> <vue> <g,h,l,h en %> recadrage net', faire: (a, o, [ac, v, z]) => decouperActe(a, num(ac), num(v), String(z).split(',').map(Number)) },
@@ -50,6 +47,7 @@ export const commandes = {
         ...vues.map((v) => `v${v.numero} (V${v.id}) ${[v.date_debut, v.date_fin].filter(Boolean).join(' → ') || 'non datée'}, relevé ${v.releve}${v.image ? '' : ', sans image'}`)];
     },
   },
+  'prochaine-vue': { aide: '<registre> <date cherchée> [--de <vue>] [--a <vue>] [--bornes "112=12 mai 1845;200=3 juin 1850"] dichotomie : la seule vue à ouvrir ensuite, ou l’intervalle à lire', faire: (a, o, [id, ...d]) => direProchaine(prochaineVue(a, num(id), d.join(' '), { ...(o.de && { de: num(o.de) }), ...(o.a && { a: num(o.a) }), bornes: o.bornes })) },
   'sans-localisation': {
     aide: 'actes qu\'on ne saurait pas retrouver sans leur lien, et ce qui manque',
     faire: (a) => { const l = nonLocalises(a), par = Map.groupBy(l, (x) => x.manque.join(', ')); return [`${l.length} acte(s) à localiser`, ...[...par].map(([m, x]) => `${m} (${x.length}) : ${x.slice(0, 25).map((y) => `A${y.acte.id}`).join(' ')}${x.length > 25 ? ' …' : ''}`)]; },

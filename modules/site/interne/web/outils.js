@@ -23,7 +23,7 @@
     quand: (d) => !d ? null : /^\d{1,2}(er)? /.test(d) ? `le ${d}` : /^(\d{3,4}$|(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) )/.test(d) ? `en ${d}` : d,
     /** « 1852–1921 », « née en 1852 » : ce qu'on sait, sans point d'interrogation. */
     annees: (p) => { const [n, d] = String(p.a ?? '').split(' – ').map((t) => t === '?' ? null : t), e = p.s === 'F' ? 'e' : ''; return n && d ? `${n}–${d}` : n ? `né${e} ${/^\d/.test(n) ? 'en ' : ''}${n}` : d ? `mort${e} ${/^\d/.test(d) ? 'en ' : ''}${d}` : ''; },
-    plat: (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''),
+    plat: (t) => String(t ?? '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{M}/gu, ''),
     nom: (p) => [p.p, p.n, ne(p)].filter(Boolean).join(' ') || 'nom inconnu',
     pastille: (s) => h('span', { class: `pastille ${s}` }, STATUT[s]),
     /** À qui est une signature. Le code de la base n'est pas montré. */

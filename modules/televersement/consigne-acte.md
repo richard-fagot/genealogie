@@ -12,7 +12,9 @@
    `confiance` = ta certitude sur l'identité : `prouve` (aucun homonyme possible), `probable`, `possible`. Hors `prouve`, `raison` dit pourquoi c'est elle et ce qui manque, en une phrase : l'utilisateur la lit pour juger.
 5. **Données tirées de l'acte**, pour les seules personnes qui ont un `qui` :
    - `faits` : NAISSANCE, BAPTEME, DECES, INHUMATION, METIER (`valeur` = métier, `date` = année de l'acte, `lieu`), RESIDENCE (`date` = année de l'acte, `lieu` = « rue, commune »), NOM (`valeur` = autre écriture du nom complet), MILITAIRE. Un âge ne donne « vers 1820 » que si la fiche n'a aucune date de naissance. Un parent ou un ancien conjoint dit « décédé », « feu » ou « veuf de » : DECES, « avant <date de l'acte> », si sa fiche n'a pas mieux.
-   - Déjà dans `faits` de la personne : recopie date, lieu et valeur **à l'identique**, la preuve s'y ajoutera. Contradiction : rends ce que dit l'acte, et signale-la dans `avis`.
+   - **Rends la date que l'acte écrit**, même si la fiche en a une autre : l'utilisateur arbitre. Signale l'écart dans `avis`. Quand c'est la même donnée que dans `faits` de la personne, reprends son écriture à l'identique, la preuve s'y ajoutera.
+   - `passage` d'un fait daté : les mots exacts, si la date n'est pas écrite en entier (« né hier »).
+   - Ce que `faits`, `liens` et `couples` disent n'est pas à répéter dans `donnees`.
    - `liens` : enfant → père ou mère. `couples` : les époux, avec `type` MARIAGE, `date` et `lieu` si l'acte est leur mariage ou le cite ; sinon sans `type`.
    - Rien que l'acte ne dise pas.
 6. **Provenance** : seulement ce que disent l'utilisateur, le nom du fichier, l'image (bandeau, tampon), ou la `reference` de l'acte existant si l'image est bien la sienne. `site` : le code de `docs/sites.md` (`Grep`), comme AD59 ; `depot` : nom complet ; `cote`, `commune`, `registre` (« mariages »), `debut`, `fin`, `vues` (numéro de vue par page), `url`. Rien d'inventé : ce que tu ignores est omis. `reference` de l'acte : où il se trouve, en une ligne (« Mairie de Douai, copie intégrale », « Archives du Nord, 3 E 1234, vue 143, acte n° 12 »).

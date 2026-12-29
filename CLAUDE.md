@@ -13,13 +13,16 @@ Retrouver, prouver et présenter les ancêtres de l'utilisateur. Tout est en fra
 | Besoin | Fichier |
 |---|---|
 | Une fonctionnalité | `docs/fonctionnel/00-index.md`, puis la seule fiche concernée |
-| Chercher un ancêtre | skill `/rechercher` |
+| Chercher un ancêtre | skill `/rechercher` ; demandé sans lui : lis `docs/methode.md` avant d'ouvrir un registre. Table avant registre, puis dichotomie (`./gen memoire prochaine-vue`), jamais page à page |
 | Faire un commit, envoyer sur GitHub | skill `/enregistrer` |
 | Traiter les « À revoir » | skill `/traiter-validations` |
 | Ce que l'utilisateur doit faire, ses réponses | `./gen actions bilan`, au début de chaque séance ; tout blocage que lui seul peut lever y est ajouté (`actions ajouter`) |
 | Suites de ses commentaires | `./gen relecture bilan`, au début de chaque séance |
 | Documents qu'il a déposés sur une fiche, et leurs suites | `./gen televersement bilan`, au début de chaque séance |
 | Ce qu'on lui a raconté (indices, jamais des preuves) | `./gen indices bilan`, au début de chaque séance ; `indices suivre` quand un acte répond |
+| Données d'actes absentes des fiches | `./gen report bilan`, au début de chaque séance |
+| Propositions acceptées et recherches tirées des avis | `./gen avis bilan`, au début de chaque séance |
+| Personnes de l'arbre dans un acte déjà lu, autre voie quand une source manque | `./gen reperage bilan`, au début de chaque séance ; `voir <personne>` avant toute recherche en ligne |
 | Témoins oubliés, proches à relier, pistes à chercher | `./gen entourage bilan`, au début et à la fin de chaque séance ; ascendant bloqué : `pistes <personne>` |
 | Accès à un site | `./gen collecte autorises`, puis sa ligne dans `arbres/.sites/sites.md`, sinon dans `docs/sites.md` |
 | Reprendre après une coupure | `arbres/<arbre>/recherche/reprise.md` (à tenir à jour en fin de séance) |
@@ -48,6 +51,7 @@ Avant chaque tâche, cherche le moyen qui consomme le moins de tokens à qualit�
 - Un module n'utilise des autres que leur contrat public. Jamais leurs fichiers internes.
 - Une évolution se fait en lisant la fiche fonctionnelle, le contrat du module et ses fichiers. S'il faut en lire davantage, le découpage est mauvais : signale-le.
 - Modifier un contrat est une décision : liste les modules touchés et demande avant.
+- Un contrôle n'est accepté que si une erreur injectée le fait réagir (`commun/tests/eprouver.js`). Un bug de perte devient d'abord un test qui échoue.
 - Pas d'abstraction ni d'option « au cas où ». Pas de dépendance sans besoin démontré.
 - Une décision structurante = une note de 15 lignes maximum dans `docs/decisions/`.
 

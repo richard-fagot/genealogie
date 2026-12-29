@@ -12,7 +12,7 @@
   window.GEN.recharger = async () => { I = await src.lire('index'); indexer(); };
   /** En local, la base change pendant qu'on navigue : ce que le navigateur a gardé ne vaut que si elle n'a pas bougé. */
   const rafraichir = async () => { const v = await src.version(); if (v !== connue) { src.oublier(); await window.GEN.recharger(); local.perimer(); } connue = v; };
-  window.GEN.personne = (id) => index.get(id); window.GEN.duMur = (id) => I.mur.find((x) => x.id === String(id)); /** Seul état d'un acte dans le navigateur : validé ou à valider. */ window.GEN.etatActe = (id) => window.GEN.duMur(id)?.valide ? 'valide' : 'a-valider'; window.GEN.branche = (id) => branches.has(id) ? `b${branches.get(id)}` : '';
+  window.GEN.personne = (id) => index.get(id); window.GEN.gens = () => I.personnes.filter((p) => !p.masque); window.GEN.duMur = (id) => I.mur.find((x) => x.id === String(id)); /** Seul état d'un acte dans le navigateur : validé ou à valider. */ window.GEN.etatActe = (id) => window.GEN.duMur(id)?.valide ? 'valide' : 'a-valider'; window.GEN.branche = (id) => branches.has(id) ? `b${branches.get(id)}` : '';
   const vers = (id, t) => index.has(id) && !index.get(id).masque ? h('a', { href: `#/personne/${id}` }, t ?? nom(index.get(id))) : h('span', {}, 'personne non publiée');
   if (local) { $('nav').prepend(h('a', { href: '#/valider' }, 'À valider ', h('span', { class: 'compte', id: 'reste' })), h('a', { href: '#/a-faire' }, 'À faire ', h('span', { class: 'compte', id: 'taches' }))); $('nav').append(h('a', { href: '#/audit' }, 'Audit')); }
   document.title = titre(); $('#titre').textContent = I.titre;
@@ -96,7 +96,7 @@
       filtres.replaceChildren(...[[null, 'Tous', mur.length], ...genres.map(([g, t]) => [g, t, mur.filter((x) => x.g === g).length])].map(([g, t, n]) => h('button', { type: 'button', 'aria-pressed': String(g === genre), onclick: () => { genre = g; remplir(); } }, t, h('span', {}, n))));
       zone.replaceChildren(...[...siecles].flatMap(([t, a]) => [h('h2', { class: 'siecle' }, t), h('ul', { class: 'mur' }, a.map((x) => {
         const img = x.image && h('img', { alt: '', 'data-image': x.image }); if (img) guetteur.observe(img);
-        const corps = [h('span', { class: 'vignette' }, img ?? 'Sans image'), h('span', {}, h('strong', {}, x.date ?? 'Sans date'), window.GEN.titreActe(x), x.lieu ? h('small', {}, ` ${x.lieu}`) : null)];
+        const corps = [h('span', { class: 'vignette' }, img ?? 'Sans image'), h('span', {}, h('strong', {}, x.date ?? 'Sans date'), window.GEN.titreActe(x), x.lieu ? h('small', {}, ` ${x.lieu}`) : null, ' ', window.GEN.local?.marque(x.id) ?? null)];
         return h('li', { class: x.qui ? `b${branches.get(x.qui)}` : null }, x.qui ? h('a', { href: `#/personne/${x.qui}/${x.id}` }, corps) : corps);
       }))]));
     };
@@ -131,7 +131,7 @@
     const [, page = 'arbre', id, cible] = location.hash.split('/'), moi = ++tour;
     for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === `#/${page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
     let c;
-    try { if (local) await rafraichir(); c = await (page === 'stats' ? stats() : page === 'actes' ? actes() : page === 'frise' ? frise() : page === 'carte' ? window.GEN.carte({ I, index, branches, src, id }) : page === 'personne' ? window.GEN.fiche({ I, index, vers, id, cible, ouvrirRoue: (r) => { R.racine = r; location.hash = '#/arbre'; }, ...surPlace }) : page === 'valider' && local ? local.page(id) : page === 'a-faire' && local ? local.aFaire() : page === 'audit' && local ? local.audit() : page === 'acte' && local ? local.acte(id) : page === 'dossier' && local ? local.dossier(id) : arbre()); }
+    try { if (local) await rafraichir(); c = await (page === 'stats' ? stats() : page === 'actes' ? (await window.GEN.local?.charger('actes'), actes()) : page === 'frise' ? frise() : page === 'carte' ? window.GEN.carte({ I, index, branches, src, id }) : page === 'personne' ? window.GEN.fiche({ I, index, vers, id, cible, ouvrirRoue: (r) => { R.racine = r; location.hash = '#/arbre'; }, ...surPlace }) : page === 'valider' && local ? local.page(id) : page === 'a-faire' && local ? local.aFaire() : page === 'audit' && local ? local.audit() : page === 'acte' && local ? local.acte(id) : page === 'dossier' && local ? local.dossier(id) : arbre()); }
     catch (e) { c = [h('div', { class: 'ouverture' }, h('h1', {}, 'Erreur')), h('p', { class: 'erreur' }, e.message)]; }
     if (moi !== tour || (surPlace?.si && !surPlace.si())) return false;
     document.body.dataset.page = page; main.replaceChildren(...c.flat(3).filter(Boolean)); document.title = `${main.querySelector('h1').textContent.trim()} – ${titre()}`;

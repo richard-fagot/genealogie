@@ -5,8 +5,11 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'por-')));
 const acte = (a, type, date, ...mentions) => enregistrerActe(a, { type, date, lieu: 'Gensac', texte: `Le ${date}`, lecture: 'complete', mentions: mentions.map(([role, prenoms, nom]) => ({ role, prenoms, nom })) });

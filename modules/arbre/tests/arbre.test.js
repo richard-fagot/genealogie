@@ -4,9 +4,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import { declarer } from '../../validation/contrat.js';
 import * as A from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'gen-')));
 // Mini-langage d'essai : p('id', 'M', naissance, décès, {pere, mere, faits}) ; u(a, b, mariage, divorce)

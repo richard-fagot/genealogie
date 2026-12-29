@@ -1,4 +1,5 @@
 import { declarerSchema } from '../../../commun/base.js';
+import { garder } from '../../../commun/porte.js';
 import './audit.js';
 declarerSchema(`
 CREATE TABLE IF NOT EXISTS registres(id INTEGER PRIMARY KEY, site TEXT, depot TEXT, cote TEXT, commune TEXT, commune_plat TEXT,
@@ -32,3 +33,5 @@ CREATE TABLE IF NOT EXISTS recherches_registres(recherche_id INTEGER REFERENCES 
 CREATE TABLE IF NOT EXISTS depots(empreinte TEXT PRIMARY KEY, fichier TEXT, vue_id INTEGER, acte_id INTEGER);
 CREATE VIRTUAL TABLE IF NOT EXISTS actes_fts USING fts5(texte, tokenize="unicode61 remove_diacritics 2");
 `);
+// Un fichier texte de depot/ entre tel quel, comme « document » : il n'y a rien à y relever.
+declarerSchema([garder('actes', [['INSERT', "NEW.type<>'document'"], ['UPDATE OF type,date,lieu,texte'], ['DELETE']]), garder('mentions', [['INSERT'], ['UPDATE'], ['DELETE']])].join('\n'));

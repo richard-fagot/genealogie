@@ -8,7 +8,8 @@
         { "role": "mère", "nom": "Combelles", "prenoms": "Marie Anne", "sexe": "F", "age": "26 ans" },
         { "role": "témoin", "nom": "Combelles", "prenoms": "Jean", "sexe": "M", "age": "40 ans", "metier": "maçon", "note": "oncle de l'enfant" },
         { "role": "témoin", "nom": "Rivière", "prenoms": "Paul", "sexe": "M", "metier": "instituteur", "note": "sans parenté" }
-      ] },
+      ],
+      "donnees": [{ "de": 0, "nature": "NAISSANCE", "date": "5 mai 1890", "lieu": "Saint-Exemple", "passage": "né hier à dix heures du soir" }] },
     "fait": { "type": "NAISSANCE", "date": "5 mai 1890", "lieu": "Saint-Exemple" }, "de": 0, "personnes": [0, 1, 2]
   },
   {
@@ -19,6 +20,11 @@
         { "role": "épouse", "nom": "Fontanille", "prenoms": "Rose", "sexe": "F", "metier": "couturière" },
         { "role": "père de l'époux", "nom": "Aubrac", "prenoms": "Pierre", "sexe": "M" },
         { "role": "mère de l'époux", "nom": "Combelles", "prenoms": "Marie Anne", "sexe": "F" }
+      ],
+      "donnees": [
+        { "de": 0, "nature": "MARIAGE", "date": "14 juin 1919", "lieu": "Villemodèle" }, { "de": 1, "nature": "MARIAGE", "date": "14 juin 1919", "lieu": "Villemodèle" },
+        { "de": 0, "nature": "NAISSANCE", "date": "5 mai 1890", "lieu": "Saint-Exemple" }, { "de": 1, "nature": "NAISSANCE", "date": "9 septembre 1895", "lieu": "Villemodèle" },
+        { "de": 1, "nature": "PERE", "statut": "absente", "motif": "Seuls les parents de l’époux sont nommés" }, { "de": 1, "nature": "MERE", "statut": "absente", "motif": "Seuls les parents de l’époux sont nommés" }
       ] },
     "fait": { "type": "METIER", "date": "1919", "valeur": "menuisier" }, "de": 0, "personnes": [0, 1, 2, 3]
   }

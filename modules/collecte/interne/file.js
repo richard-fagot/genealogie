@@ -6,13 +6,14 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { ouvrirArbre, inserer } from '../../../commun/base.js';
 import { agir, geste } from '../../audit/contrat.js';
-import { enregistrerRegistre, enregistrerVue, enregistrerActe, garderRelecture, lireActe, vuesAvecImage, actesDeVue } from '../../memoire/contrat.js';
+import { enregistrerRegistre, enregistrerVue, garderRelecture, lireActe, vuesAvecImage, actesDeVue } from '../../memoire/contrat.js';
+import { enregistrer } from '../../lecture/contrat.js';
 import { ELEMENTS, noterRecherche, trouverId } from '../../validation/contrat.js';
 import { omissions } from '../../entourage/contrat.js';
 import { dossierFile, exigerTenant } from './sites.js';
 
 // « site » seul : recherche sans registre (index en panne, site qui bloque).
-const CLES = ['site', 'registre', 'vue', 'actes', 'recherche'], CHAMPS = ['type', 'date', 'lieu', 'texte', 'lecture', 'doutes', 'reference', 'url', 'langue', 'traduction', 'traduit_par', 'mentions', 'zone', 'zones', 'id'];
+const CLES = ['site', 'registre', 'vue', 'actes', 'recherche'], CHAMPS = ['type', 'date', 'lieu', 'texte', 'lecture', 'doutes', 'reference', 'url', 'langue', 'traduction', 'traduit_par', 'mentions', 'zone', 'zones', 'id', 'donnees', 'absentes', 'famille'];
 
 /** Écrit un dépôt dans une base. Rejouable : ce qui existe est complété, jamais doublé ni écrasé. */
 async function integrer(a, d, { blanc = false } = {}) {
@@ -22,18 +23,18 @@ async function integrer(a, d, { blanc = false } = {}) {
   // Un acte à cheval sur deux vues les nomme par leur numéro.
   for (const n of new Set((d.actes ?? []).flatMap((x) => Object.keys(x.zones ?? {}).map(Number)))) if (!vues.has(n)) await vue({ numero: n });
   geste(a, () => {
-    for (const { zone, zones, ...x } of d.actes ?? []) {
+    for (const { zone, zones, famille, ...x } of d.actes ?? []) {
       const z = Object.fromEntries(Object.entries(zones ?? { [d.vue.numero]: zone }).map(([n, q]) => [vues.get(+n), q])), ids = Object.keys(z).map(Number);
-      if (x.id) { if (!blanc) enregistrerActe(a, { id: x.id, vues: ids, zones: z }); bilan.connus.push(x.id); continue; }
+      if (x.id) { if (!blanc) enregistrer(a, { id: x.id, vues: ids, zones: z }); bilan.connus.push(x.id); continue; }
       try {
         const memes = actesDeVue(a, ids[0]).filter((y) => y.type === x.type && x.date && y.date === x.date);
-        const { id } = enregistrerActe(a, { ...x, vues: ids, zones: z }); bilan.nouveaux.push(id);
+        const { id } = enregistrer(a, { ...x, vues: ids, zones: z }, { famille: !!famille }); bilan.nouveaux.push(id);
         if (memes.length) bilan.alertes.push(`A${id} ressemble à ${memes.map((y) => `A${y.id}`).join(', ')} (même vue, type et date)`);
       } catch (e) {
         const deja = +(e.message.match(/^Acte déjà relevé : A(\d+)/)?.[1] ?? 0); if (!deja) throw e;
         garderRelecture(a, deja, x.texte);
         // L'acte connu garde son texte ; seule sa place, si elle manquait, est ajoutée.
-        if (lireActe(a, deja).vues.some((v) => ids.includes(v.id) && !v.zone)) enregistrerActe(a, { id: deja, zones: z });
+        if (lireActe(a, deja).vues.some((v) => ids.includes(v.id) && !v.zone)) enregistrer(a, { id: deja, zones: z });
         bilan.connus.push(deja);
       }
     }

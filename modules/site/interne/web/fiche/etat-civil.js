@@ -3,7 +3,7 @@
   const { h, quand, PREUVE } = window.GEN;
   const TEMOIN = 'Un témoignage ou un arbre en ligne, sans acte.', VISIBLES = 4;
 
-  window.GEN.rubriques.etatCivil = ({ x, p, local, vers, index, carnet, lien, solidite }) => {
+  window.GEN.rubriques.etatCivil = ({ x, p, local, vers, index, carnet, lien, solidite, report }) => {
     /** En local : l'icône qui ouvre la justification d'une donnée. */
     const icone = (titre, f, texte) => local?.justification?.({ id: p.id, sujet: f.sujet, titre, texte, date: f.date, lieu: f.lieu, carnet }), dit = (s) => local?.signer?.(s) ?? s;
     /** Les plus solides d'abord. Au-delà de quatre, le reste se déplie. */
@@ -14,7 +14,7 @@
     };
     const inconnu = () => h('span', { class: 'discret' }, 'Inconnu'), nature = (f) => f.nature && f.nature !== 'biologique' ? ` (${f.nature})` : '', qui = (f) => f.id ? vers(f.id, f.nom) : f.nom;
     /** @param {[any, object|null, string?][]} l contenu, donnée et son nom au singulier ; sans donnée, la ligne dit ce qui manque */
-    const rubrique = (titre, l) => l.map(([valeur, f, nom], i) => h('tr', {}, h('th', { scope: 'row' }, i ? h('span', { class: 'saut' }, titre) : titre), h('td', { class: f?.autre ? 'autre' : null }, f?.autre ? [h('span', { class: 'petit' }, 'Autre valeur : '), valeur] : f ? avecIcone(nom ?? titre, valeur, f) : valeur, f?.note ? h('p', { class: 'discret' }, f.note) : null), h('td', { class: f?.preuve === 'conteste' ? 'alerte' : null }, f ? PREUVE[f.preuve] : ''), h('td', {}, f ? sources(f.sources) : null)));
+    const rubrique = (titre, l) => l.map(([valeur, f, nom], i) => h('tr', {}, h('th', { scope: 'row' }, i ? h('span', { class: 'saut' }, titre) : titre), h('td', {}, f ? avecIcone(nom ?? titre, valeur, f) : valeur, f?.note ? h('p', { class: 'discret' }, f.note) : null, f?.incertaine && !carnet ? h('p', { class: 'discret' }, 'Date incertaine') : null), h('td', { class: f?.preuve === 'conteste' ? 'alerte' : null }, f ? [PREUVE[f.preuve], f.preuve === 'a_prouver' ? report?.prouver(f, { x, lien }) : null] : ''), h('td', {}, f ? sources(f.sources) : null)));
     /** Des lieux qui se contredisent : le lieu a sa propre icône, juste après lui. */
     const avecIcone = (titre, valeur, f) => {
       const sujet = `${f.sujet}/lieu`; if (!f.lieu || !carnet?.arbitrages[sujet]) return [valeur, icone(titre, f, h('span', {}, valeur).textContent)];

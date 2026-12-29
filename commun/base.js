@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { porteOuverte } from './porte.js';
 
 export const PROJET = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ARBRES = join(PROJET, 'arbres'), schemas = [], fichierReglages = (parent) => join(parent, '.reglages.json');
@@ -28,6 +29,7 @@ export function ouvrirArbre(nom = process.env.GEN_ARBRE || lireReglages().arbre,
   // GEN_LECTURE=1 : un agent de recherche consulte, il n'écrit pas.
   const db = new DatabaseSync(join(dossier, 'base.sqlite'), { readOnly: !ecriture });
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+  db.function('porte_ouverte', () => Number(porteOuverte(db)));
   if (ecriture) for (const s of schemas) db.exec(s);
   return { nom, dossier, db };
 }

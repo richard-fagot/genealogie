@@ -36,7 +36,7 @@ test('GEDCOM', () => {
   assert.equal(dateGedcom('brumaire an VIII').date, 'BET 23 OCT 1799 AND 21 NOV 1799');
 });
 test('noms', () => {
-  assert.equal(plat('Lefèvre-Dœuf'), 'lefevre doeuf');
+  assert.equal(plat('Lefèvre-Dœuf'), 'lefevre doeuf'); assert.equal(plat('Wrzołek, MICHAŁ'), 'wrzolek michal'); assert.equal(phonetique('Wrzołek'), phonetique('Wrzolek'));
   for (const g of [['Lefèvre', 'Lefebvre', 'Lefaivre', 'LEFEVRE'], ['Bagot', 'Bagault', 'Baggot', 'Bagots'], ['Dupont', 'Dupond'], ['Philippe', 'Filipe']])
     assert.equal(new Set(g.map(phonetique)).size, 1, g.map((n) => `${n}=${phonetique(n)}`).join(' '));
   assert.notEqual(phonetique('Martin'), phonetique('Morin'));

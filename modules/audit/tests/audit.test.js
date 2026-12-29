@@ -4,10 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe, garderRelecture, lireActe, noterRecherche } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut, garderRelecture, lireActe, noterRecherche } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../../validation/contrat.js';
 import { comparer } from '../interne/comparer.js';
 import { agir, detailler, lister, oublis, reprendre } from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const parents = []; after(() => parents.forEach((p) => rmSync(p, { recursive: true, force: true })));
 const ouvrir = (nom = 'essai', parent = null) => { if (!parent) parents.push(parent = mkdtempSync(join(tmpdir(), 'aud-'))); return Object.assign(ouvrirArbre(nom, parent), { parent }); };

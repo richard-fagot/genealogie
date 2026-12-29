@@ -11,6 +11,7 @@
 - Aucun acte utilisé pour une personne sans son image, y compris reconstitué (demande de l'utilisateur, 24/12/2026). Une commande liste ceux qui n'en ont pas.
 - Garder les signatures recadrées depuis l'acte original, attribuées avec une confiance et une raison.
 - Savoir, pour chaque registre, quelles vues sont déjà datées.
+- Dire la prochaine vue à ouvrir pour une date cherchée, par dichotomie, puis l'intervalle à lire en entier ; prévenir quand les dates reculent.
 - Savoir, pour chaque vue, si aucun, une partie ou tous ses actes sont relevés.
 - Intégrer les images et textes que l'utilisateur met dans `depot/`, avec leur référence.
 - Signaler qu'un document vient d'un accès réservé.

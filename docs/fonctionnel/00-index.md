@@ -24,6 +24,9 @@ Ces fiches disent **quoi** et **pourquoi**. Le **comment** revient à Claude Cod
 | 18 | Arbre d'un acte : ce qu'il dit des liens entre ceux qu'il nomme | 01, 04 | |
 | 19 | Audit : qui a fait quoi, et quand | 01, 02, 04 | |
 | 20 | Démarrage : vérifier la machine, créer un arbre | 03 | |
+| 21 | De l'acte à la fiche, sans perte | 01, 02, 04, 18 | |
+| 22 | L'avis de Claude sur les décisions | 02, 04, 19, 21 | |
+| 23 | Retrouver une personne dans les actes déjà lus | 01, 02, 04, 18, 21 | |
 
 Vocabulaire :
 - **Vue** : une image d'un registre.

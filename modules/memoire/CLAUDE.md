@@ -12,8 +12,8 @@ Rôle : garder registres, vues, actes, mentions, recherches et images. Ne rien r
 ```
 echo '{"site":"ad31","commune":"Gensac","type":"mariages","debut":1843,"fin":1852,"cote":"1E3","url":"…"}' | ./gen memoire registre
 echo '{"registre":1,"numero":112,"tuiles":"/chemin","colonnes":4,"lignes":3,"date_debut":"12 mai 1845"}' | ./gen memoire vue
-echo '{"type":"mariage","date":"12 mai 1845","lieu":"Gensac","texte":"…","lecture":"partielle","doutes":"…","vues":[1],"zones":{"1":[2,10,45,20]},"mentions":[{"role":"epoux","nom":"Roux","prenoms":"Jean"}]}' | ./gen memoire acte
 ```
+**Un acte entre par `./gen lecture enregistrer`**, avec ce qu'il dit de chacun. `enregistrerActe` refuse d'écrire hors de cette porte (`commun/porte.js`, décision 034) ; seul un « document » de `depot/` passe.
 `zones` = [gauche, haut, largeur, hauteur] en % de la vue, exigé pour un nouvel acte, avec cote et numéro de vue. Impossible : `"sans_localisation":"raison"`. Table ou index : un acte `registre_page` par page, une mention par ligne lue. Oublis : `./gen memoire sans-localisation`.
 Compléter = renvoyer le même objet avec `id`. Vue entièrement relevée : `"releve":"complet"`.
 
@@ -31,6 +31,8 @@ Un bloc = des lignes régulières ; `[début, gauche %, droite %]` pour une lign
 - Page survolée : ce qui est déchiffré va dans la `note` de la vue, que `chercher` lit aussi. Jamais `complet`.
 - `reserve` se transmet du registre à la vue, puis à l'acte.
 - Un acte sans date sort toujours d'une recherche par période : c'est voulu.
+- `prochaine-vue` (`interne/dichotomie.js`) : calcul pur sur les vues datées ; s'arrête si les dates reculent, refuse une table. Dater chaque vue ouverte, sinon elle ne borne rien.
+- `nom_plat`, `nom_phon`, `lieu_plat` et l'index du texte se déduisent de `commun/noms.js` : changement de règle ou vieille archive restaurée, `./gen lecture reindexer`.
 - La clé phonétique est large : elle sert à trouver, pas à prouver.
 - `deja-cherche` : « DÉJÀ FAITE » couvre toute la période demandée, « recoupe » une partie, ou une recherche incomplète.
 - Noter une recherche : `./gen validation noter-recherche`, qui la rattache aux personnes.

@@ -6,8 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
 import { naissance } from '../../../commun/vie.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 function victor() {
   const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'arb-'))), acte = (type, date, prenoms) => enregistrerActe(a, { type, date, lieu: 'Gensac', texte: `${prenoms} Roux`, lecture: 'complete', mentions: [{ role: 'enfant', prenoms, nom: 'Roux' }] });
@@ -35,6 +38,12 @@ test('une valeur saisie demande une phrase, reste « à prouver » et ne touche 
   assert.equal(n.date, '1846'); assert.equal(V.etatDonnee(n.sources), 'a_prouver'); assert.deepEqual(nes(f), ['1846', '3 mars 1845', 'vers 1838']);
   assert.throws(() => geste(f, 'deces', { geste: 'saisir', date: '1900', texte: 'x' }, 'Claude'), /réservé/);
   geste(f, 'deces', { geste: 'saisir', date: '1900', texte: 'Mon père le disait.' }); assert.ok(lui(f).faits.some((x) => x.type === 'DECES' && x.date === '1900'));
+});
+test('règle fixe : le baptême original l’emporte sur la naissance reconstituée ; lever un doute garde l’explication', () => {
+  const f = victor(), A = (type, date, plus) => enregistrerActe(f.a, { type, date, texte: `${type} de Paul Roux, ${date}`, lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Paul', nom: 'Roux' }], ...plus }), n = A('naissance', '5 mai 1850', { reference: 'État civil reconstitué' }), b = A('bapteme', '4 mai 1850'), sur = (x) => ({ confiance: 'prouve', sources: [x.id] });
+  const { id } = V.proposer(f.a, { nom: 'Roux', prenoms: 'Paul', sexe: 'M', avis: 'Sûr.', preuves: 'Actes.', mentions: [n, b].map((x) => ({ id: x.mentions[0], confiance: 'prouve' })), faits: [{ type: 'NAISSANCE', date: '5 mai 1850', ...sur(n) }, { type: 'NAISSANCE', date: '4 mai 1850', ...sur(b) }] }), e = () => V.arbitragesDe(f.a, id)[`${id}/naissance`];
+  assert.equal(e().valeurs.find((v) => v.retenu).texte, '4 mai 1850'); assert.match(e().regle, /original/);
+  const poser = (o) => V.arbitrer(f.a, id, { sujet: `${id}/naissance`, ...o }, 'Utilisateur'); assert.throws(() => poser({ geste: 'choisir', valeur: '4 mai 1850||', doute: false }), /pourquoi/); poser({ geste: 'choisir', valeur: '4 mai 1850||', doute: true, texte: 'Pas sûr' }); assert.equal(e().doute, 'Pas sûr'); poser({ geste: 'annuler', nature: 'doute', texte: 'Original, donc sûr' }); assert.ok(!e().doute); assert.equal(e().fil[0].texte, 'Original, donc sûr');
 });
 test('un nom choisi par l’utilisateur s’affiche partout, et un dossier de Claude ne le change plus', () => {
   const f = victor(); geste(f, 'prenoms', { geste: 'choisir', valeur: 'Victor Louis' }); assert.equal(lui(f).prenoms, 'Victor Louis'); assert.equal(V.dossier(f.a, f.id).individu.prenoms, 'Victor Louis');

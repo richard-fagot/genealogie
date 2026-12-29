@@ -21,6 +21,7 @@ Rôle : réunir des arbres tenus séparément. Les arbres d'origine ne sont jama
 
 ## Pièges
 - Même arbre renvoyé : même nom, la copie est remplacée. Deux personnes ont un arbre du même nom : `--nom`.
+- Noms et prénoms : `commun/ressemblance.js` (décision 037), latin et polonais compris.
 - Score (`doublons.js`) : même acte 5, dates au jour 4, seuil 5. C'est un tri, pas une preuve.
 - Noms d'actes : « arbre-12 » dans l'arbre réuni.
 - La réunion n'a pas de GEDCOM : chaque arbre exporte le sien.

@@ -1,0 +1,6 @@
+.reperage { margin: 24px 0; } .reperage:focus { outline: none; } .reperage[aria-busy=true] { opacity: .6; } .reperage .intertitre { margin: 18px 0 6px; font-size: 17px; }
+.reperage .pistes h3 { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0; font-size: 16px; } .reperage .pistes h3 small { color: var(--doux); font-weight: 400; } .reperage .pistes li { overflow-wrap: anywhere; } .reperage .pistes p { margin: 4px 0 0; }
+.reperage .concorde { color: var(--vert); font-weight: 600; } .reperage .actions { margin-top: 10px; }
+.reperage .voies { list-style: none; margin: 0; padding: 0; } .reperage .voies li { padding: 10px 0; border-top: 1px solid var(--trait); } .reperage .voies p { margin: 0 0 4px; }
+.reperage details { margin-top: 12px; } .reperage summary { cursor: pointer; min-height: 28px; color: var(--accent); }
+.reperage .pistes .force { display: inline-block; margin-bottom: 4px; padding: 2px 8px; }

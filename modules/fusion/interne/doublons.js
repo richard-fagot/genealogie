@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { nomComplet } from '../../validation/contrat.js';
 import { afficherDate } from '../../../commun/dates.js';
 import { naissance, deces } from '../../../commun/vie.js';
-import { phonetique, plat, nomsDe } from '../../../commun/noms.js';
+import { plat, nomsDe } from '../../../commun/noms.js';
+import { memeNom, nomProche, prenomCommun } from '../../../commun/ressemblance.js';
 import { lireLots, validees, conflits, classes } from './reunion.js';
 
 export const SEUIL = 5;
 const hache = (x, n) => createHash('sha256').update(x).digest('hex').slice(0, n);
 export const idPaire = (a, b) => hache([a, b].sort().join('|'), 8);
-const prenoms = (i) => plat(i.prenoms).split(' ').filter(Boolean).map(phonetique);
-const memeNom = (x, y) => nomsDe(x).some((n) => nomsDe(y).some((m) => phonetique(n) === phonetique(m))), memePrenom = (x, y) => { const p = prenoms(y); return prenoms(x).some((m) => p.includes(m)); };
+const memePrenom = (x, y) => prenomCommun(x.prenoms, y.prenoms);
 
 /** Ce qui entoure chaque personne : parents, conjoints, enfants, et ses rôles dans les actes. */
 function contexte(lots) {
@@ -89,7 +89,8 @@ ${blocages.length ? `\n## Ce qui bloque la réunion\n${blocages.map((z) => `- ${
 export function proposerDoublons(r) {
   const lots = lireLots(r), m = contexte(lots), paires = validees(r), canon = classes(lots, paires), blocs = new Map(), candidates = new Map();
   const ranger = (c, id) => blocs.set(c, [...(blocs.get(c) ?? []), id]);
-  for (const [id, x] of m) { for (const n of nomsDe(x.i)) ranger(`n|${phonetique(n)}`, id); for (const c of x.roles) ranger(c, id); }
+  const noms = new Map(); for (const [id, x] of m) { for (const n of nomsDe(x.i)) noms.set(plat(n), [...noms.get(plat(n)) ?? [], id]); for (const c of x.roles) ranger(c, id); }
+  for (const n of noms.keys()) for (const [o, ids] of noms) if (nomProche(n, o)) for (const id of ids) ranger(`n|${n}`, id);
   for (const l of blocs.values()) for (let j = 0; j < l.length; j++) for (let k = j + 1; k < l.length; k++) if (m.get(l[j]).arbre !== m.get(l[k]).arbre && canon.get(l[j]) !== canon.get(l[k])) candidates.set(idPaire(l[j], l[k]), [l[j], l[k]]);
   const actuelles = new Set(); let nouvelles = 0;
   for (const [id, [a, b]] of candidates) {

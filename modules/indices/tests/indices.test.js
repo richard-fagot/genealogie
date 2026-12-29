@@ -4,9 +4,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import { declarer } from '../../validation/contrat.js';
 import * as I from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => { const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'ind-'))); return { a, zoe: declarer(a, { origine: 'famille:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' }), luc: declarer(a, { origine: 'famille:2', nom: 'Roux', prenoms: 'Luc', sexe: 'M' }) }; };
 test('noter, corriger, effacer et remettre un indice, sur la bonne personne', () => {

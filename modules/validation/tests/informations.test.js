@@ -4,9 +4,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
-import { chercheur } from '../interne/passages.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
+import { chercheur } from '../../../commun/passages.js';
 import * as V from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'inf-')));
 const TEXTE = 'L’an 1850 le dix neuf janvier, a comparu Jean Roux, laboureur, âgé de trente-un ans, demeurant à Gensac, père de Paul Roux.';
@@ -57,7 +60,7 @@ test('un doute de lecture et une traduction se commentent aussi', () => {
 });
 test('les actes suivent l\'ordre des personnes', () => { const a = neuf(), { x } = famille(a), l = V.actesAValider(a); assert.deepEqual(l.map((y) => [y.id, y.valides]), [[x.id, 0]]); assert.equal(l[0].total, donnees(a, x.id).filter((d) => !d.miroir).length); });
 test('un passage se retrouve : jour en toutes lettres, mois abrégé, abréviation, note, âge nu', async () => {
-  const { chercheur } = await import('../interne/passages.js');
+  const { chercheur } = await import('../../../commun/passages.js');
   const t = 'Le dix neuvième jour de juillet mil huit cent soixante onze, P[ier]re Louis Bagot, décédé le 17 7bre 1904, fils de défunt Paul, âgé de vingt huit ans, bel oncle de l’époux', T = chercheur(t), lu = (l) => l.map(([d, f]) => t.slice(d, f));
   assert.deepEqual(lu(T.date('19 juillet 1871')), ['dix neuvième jour de juillet mil huit cent soixante onze']);
   assert.deepEqual(lu(T.date('17 septembre 1904')), ['17 7bre 1904']);

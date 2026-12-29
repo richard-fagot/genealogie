@@ -1,7 +1,8 @@
 // Écrit ce que Claude propose, sur le seul acte commenté. Tout ou rien.
 import { inserer } from '../../../commun/base.js';
 import { geste } from '../../audit/contrat.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrer } from '../../lecture/contrat.js';
+import { corrigerTexte } from '../../report/contrat.js';
 import { repondre } from '../../validation/contrat.js';
 import { cliche, filsEnAttente } from './dossier.js';
 
@@ -15,7 +16,9 @@ export function appliquer(a, acte, { fils, acte: lu }, { reponses = [], remplace
     for (const c of ['date', 'lieu', 'doutes']) if (champs[c] !== undefined && champs[c] !== (lu[c] ?? '')) o[c] = champs[c];
     const m = mentions.map((x) => { const y = lu.mentions.find((z) => z.id === x.id); if (!y) throw new Error(`La mention ${x.id} n’est pas de cet acte`); return Object.fromEntries(Object.entries(x).filter(([c, v]) => c === 'id' || v !== (y[c] ?? ''))); }).filter((x) => Object.keys(x).length > 1);
     if (m.length) o.mentions = m;
-    if (Object.keys(o).length) enregistrerActe(a, { id: acte, ...o });
+    // Le texte passe par « report » : une donnée déjà jugée dont le passage change est à revérifier (L7).
+    const { texte, traduction, ...reste } = o, t = Object.fromEntries(Object.entries({ texte, traduction }).filter(([, v]) => v !== undefined));
+    if (Object.keys(t).length) corrigerTexte(a, acte, t); if (Object.keys(reste).length) enregistrer(a, { id: acte, ...reste });
     const avant = Object.fromEntries(Object.keys(o).map((c) => [c, c === 'mentions' ? lu.mentions.filter((y) => m.some((x) => x.id === y.id)) : lu[c]]));
     // Un message arrivé pendant la relecture n'a pas été lu : ce fil attend le passage suivant.
     const actuels = new Map(filsEnAttente(a, acte).map((f) => [f.id, dernier(f)])), traites = fils.filter((f) => actuels.get(f.id) === dernier(f));

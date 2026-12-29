@@ -6,11 +6,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { compter, enregistrerActe, enregistrerRegistre, enregistrerVue, lireActe, vuesAvecImage } from '../../memoire/contrat.js';
+import { compter, enregistrerActe as poserBrut, enregistrerRegistre, enregistrerVue, lireActe, vuesAvecImage } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
+import { donneesLues } from '../../lecture/contrat.js';
 import * as V from '../../validation/contrat.js';
 import { avancement } from '../../avancement/contrat.js';
 import { lister as audit } from '../../audit/contrat.js';
+import { reponsesDe } from '../interne/lecture.js';
 import { commandes, deposer, imageDe, lister, noterVu, recevoir, retirer, surveiller } from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 let teinte = 0;
 /** Une image unique : deux images identiques seraient le même document. */
@@ -24,8 +29,11 @@ function monter() {
 }
 const faux = (reponse, vus = []) => Object.assign((a, passage, demande) => { const d = JSON.parse(demande); vus.push({ passage, ...d }); return { fin: Promise.resolve().then(() => reponse(d, passage)).then((resultat) => ({ resultat, tokens: 10 })), arreter: () => {} }; }, { vus });
 const lire = async (a, executer) => { const s = surveiller(a, { executer }); s.reveiller(); await s.attendre(); return s; };
+/** Réponses complètes, d'après ce texte court. */
+const REPONSES = { donnees: [...[1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '3 mai 1875', lieu: 'Gensac', passage: 'soixante-quinze' })), { de: 1, nature: 'MERE', statut: 'absente', motif: 'Seul le père est nommé' }, ...['PERE', 'MERE'].map((nature) => ({ de: 2, nature, statut: 'absente', motif: 'Rien sur ses parents' }))],
+  absentes: [{ de: 1, natures: ['LIEU_NAISSANCE', 'METIER', 'LIEU', 'CONTRAT', 'MARGE'] }, { de: 2, natures: ['AGE', 'LIEU_NAISSANCE', 'METIER', 'LIEU'] }] };
 /** Ce que Claude rendrait pour le mariage de Jean et d'Anne, père de Jean cité. */
-const mariage = ({ jean, anne }, plus = {}) => ({ avis: 'C’est l’acte attendu.', autres_actes: 0,
+const mariage = ({ jean, anne }, plus = {}) => ({ avis: 'C’est l’acte attendu.', autres_actes: 0, ...structuredClone(REPONSES),
   acte: { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'L’an mil huit cent soixante-quinze\nRoux Jean, fils de Paul\net Vidal Anne', lecture: 'complete', zones: [{ page: 1, zone: [5, 10, 90, 60] }], ...plus.acte },
   personnes: [{ n: 1, role: 'époux', nom: 'Roux', prenoms: 'Jean', sexe: 'M', age: '25 ans', qui: jean.slice(0, 8), confiance: 'prouve' }, { n: 2, role: 'epouse', nom: 'Vidal', prenoms: 'Anne', sexe: 'F', qui: anne.slice(0, 8), confiance: 'probable', raison: 'Âge absent.' }, { n: 3, role: 'Père de l’époux', nom: 'Roux', prenoms: 'Paul', sexe: 'M', qui: 'nouvelle', confiance: 'prouve' }, { n: 4, role: 'temoin', nom: 'Petit', prenoms: 'Luc', qui: 'nouvelle', confiance: 'prouve' }],
   faits: [{ de: 1, type: 'NAISSANCE', date: '1850', lieu: 'Gensac' }, { de: 1, type: 'METIER', valeur: 'tisserand', date: '1875' }, { de: 4, type: 'METIER', valeur: 'maçon' }],
@@ -47,13 +55,25 @@ test('un document déposé devient un acte à valider : personnes, faits, recher
   assert.equal(vuesAvecImage(a)[0].releve, 'complet'); assert.equal(existsSync(join(a.dossier, 'televersements', String(id))), false, 'la page est dans la mémoire');
   noterVu(a, id); assert.deepEqual(lister(a, jean), []); assert.equal(ex.vus.length, 1); assert.match(ex.vus[0].attendu, /mariage de Jean ROUX avec Anne VIDAL/); assert.equal(ex.vus[0].personnes_de_l_arbre.length, 3);
 });
+test('une réponse oubliée : Claude est renvoyé avec la seule liste des manques, deux fois au plus ; le document entre toujours', async () => {
+  const incomplet = (m) => { const r = mariage(m); r.donnees = r.donnees.filter((d) => d.nature !== 'MARIAGE' || d.de !== 2); return r; };
+  const m = monter(), { a, jean } = m; await m.mettre(); const ex = faux((d, passage) => passage === 'acte' ? incomplet(m) : { donnees: [{ acte: 1, de: 2, nature: 'MARIAGE', date: '3 mai 1875', passage: 'soixante-quinze' }], absentes: [] }); await lire(a, ex);
+  assert.deepEqual(ex.vus.map((v) => v.passage), ['acte', 'manques']); assert.deepEqual(ex.vus[1].actes[0].manques, ['Anne Vidal : mariage']); const x = lireActe(a, lister(a, jean)[0].acte); assert.equal(donneesLues(a, x).filter((d) => d.nature === 'MARIAGE').length, 2); assert.doesNotMatch(commandes.bilan.faire(a), /sans réponse/);
+  const n = monter(); await n.mettre(); const muet = faux((d, passage) => passage === 'acte' ? incomplet(n) : { donnees: [], absentes: [] }); await lire(n.a, muet);
+  assert.deepEqual(muet.vus.map((v) => v.passage), ['acte', 'manques', 'manques']); assert.equal(compter(n.a).actes, 1); assert.match(commandes.bilan.faire(n.a), /sans réponse après deux renvois : Anne Vidal : mariage/);
+});
+test('une naissance calculée d’après l’âge va sur la fiche, jamais parmi ce que l’acte écrit ; son lieu, si', () => {
+  const r = { acte: { texte: 'Jean Roux, âgé de trente ans, né à Gensac' }, personnes: [{ n: 1, role: 'epoux' }], faits: [{ de: 1, type: 'NAISSANCE', date: 'vers 1845', lieu: 'Gensac', passage: 'âgé de trente ans, né à Gensac' }] };
+  assert.deepEqual(reponsesDe(r).donnees, [{ de: 0, nature: 'LIEU_NAISSANCE', valeur: 'Gensac', passage: 'âgé de trente ans, né à Gensac' }]);
+  r.faits[0] = { de: 1, type: 'NAISSANCE', date: '3 mai 1845', lieu: 'Gensac', passage: 'né hier' }; assert.deepEqual(reponsesDe(r).donnees.map((d) => [d.nature, d.date]), [['NAISSANCE', '3 mai 1845']]);
+});
 test('un acte validé ensuite par l’utilisateur fait entrer les personnes, comme d\'habitude', async () => {
   const m = monter(), { a, jean } = m; await m.mettre(); const r = mariage(m); r.personnes[1].confiance = 'prouve'; await lire(a, faux(() => r)); assert.equal(m.carre().etat, 'a_valider');
   const n = m.carre().actes[0]; V.verifier(a, n, V.informations(a, n).groupes.flatMap((g) => g.donnees).map(({ cle, valeur }) => ({ cle, valeur, decision: 'valide' })));
   assert.equal(m.carre().etat, 'valide'); assert.equal(V.dossier(a, jean).individu.statut, 'valide');
 });
 test('page de registre : la cote est reconnue, les autres actes sont transcrits ensuite, sans rattacher personne', async () => {
-  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Gensac', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Tavel', prenoms: 'Guy' }] };
+  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Gensac', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Tavel', prenoms: 'Guy' }, { role: 'epouse', nom: 'Noir', prenoms: 'Eve' }], donnees: [1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '4 mai 1875', passage: 'Autre' })), absentes: [1, 2].map((de) => ({ de, natures: ['AGE', 'LIEU_NAISSANCE', 'PERE', 'MERE'] })) };
   const provenance = { site: 'AD31', depot: 'Archives de la Haute-Garonne', cote: '1E3', commune: 'Gensac', registre: 'mariages', debut: 1873, fin: 1882, vues: [{ page: 1, numero: 112 }] };
   const ex = faux((d, passage) => passage === 'acte' ? mariage(m, { autres_actes: 1, provenance }) : { actes: [autre], complet: true, suite: ['Un Roux témoin.'] }); await lire(a, ex);
   assert.deepEqual(ex.vus.map((v) => v.passage), ['acte', 'reste']); assert.equal(ex.vus[1].deja_transcrits[0].ou[0].page, 1); const [v] = vuesAvecImage(a); assert.equal(v.numero, 112); assert.equal(v.cote, '1E3'); assert.equal(v.releve, 'complet'); assert.equal(v.actes.length, 2);

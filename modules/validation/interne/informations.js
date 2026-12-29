@@ -2,12 +2,12 @@
 import { appliquerNoms, lireArbitrages } from './arbitrages.js';
 import { createHash } from 'node:crypto';
 import { lecture, inserer } from '../../../commun/base.js';
-import { afficherDate } from '../../../commun/dates.js';
+import { afficherDate, lireDate } from '../../../commun/dates.js';
 import { geste } from '../../audit/contrat.js';
 import { plat } from '../../../commun/noms.js';
 import { lireActe, lireMention, lireReperes, situer } from '../../memoire/contrat.js';
 import { lireIndividus } from './donnees.js';
-import { chercheur } from './passages.js';
+import { chercheur } from '../../../commun/passages.js';
 import { nomComplet, sansImage, FAIT, ecrireFicheIndividu } from './fiches.js';
 import { cleFait, cleUnion, cleLien, clePersonne, valeurFait, valeurLien, valeurIdentite, verifDe } from './verifications.js';
 import { appliquer, portee, resumer } from './portee.js';
@@ -39,6 +39,7 @@ function contexte(a) {
 }
 
 const LIEN = { pere: 'Père de', mere: 'Mère de' }, ENFANT = { M: 'Fils de', F: 'Fille de' }, EPOUX = { M: 'Époux de', F: 'Épouse de' };
+const jour = (date) => { try { const d = lireDate(date); return d?.type === 'simple' && d.min === d.max ? d.min : null; } catch { return null; } };
 /** Les mots mêmes de l'acte, dans l'ordre du texte, chacun une fois. */
 const citation = (texte, passages) => { const l = [...new Set(passages.map(([d, f]) => texte.slice(d, f).replace(/\s+/g, ' ').trim()))]; return l.length ? l.slice(0, 3).join(' … ') : null; };
 
@@ -48,55 +49,63 @@ const citation = (texte, passages) => { const l = [...new Set(passages.map(([d, 
  * « suspendu » : l'affectation d'une des personnes est refusée, la donnée attend la bonne.
  */
 function lire(a, c, x, situe) {
-  const nom = (id) => c.index.has(id) ? nomComplet(c.index.get(id)) : 'personne inconnue', elements = c.par.get(x.id) ?? [], T = situe && chercheur(x.texte), R = situe && lireReperes(a, x.id);
-  const groupes = [{ nom: 'L’acte', role: null, donnees: [] }], deja = new Map(), ancres = new Map(), parIndividu = new Map();
+  const nom = (id) => c.index.has(id) ? nomComplet(c.index.get(id)) : 'personne inconnue', elements = c.par.get(x.id) ?? [], T = situe && chercheur(x.texte), F = situe && x.traduction && chercheur(x.traduction), R = situe && lireReperes(a, x.id);
+  const groupes = [{ nom: 'L’acte', role: null, donnees: [] }], deja = new Map(), blocs = new Map(), autour = (id, k) => blocs.get(id)?.[k] ?? [], parIndividu = new Map();
   const ajouter = (g, cle, valeur, libelle, texte, passer, { qui = [g.individu], ...plus } = {}) => {
     const k = `${cle}|${valeur}`; if (deja.get(k)?.has(g)) return; const miroir = deja.has(k); if (!miroir) deja.set(k, new Set()); deja.get(k).add(g);
-    const passages = !situe ? undefined : (R.passages[cle] ? T.exact(R.passages[cle]) : passer?.() ?? []).sort((p, q) => p[0] - q[0]);
-    g.donnees.push({ cle, valeur, libelle, texte, ...(miroir && { miroir }), qui: qui.filter(Boolean), ...plus, ...(situe && { passages, zones: passages.flatMap(([d, f]) => situer(x.texte, R.blocs, d, f)), mots: /^mention\/\d+\/(identite|personne)$/.test(cle) ? null : citation(x.texte ?? '', passages) }) });
+    let passages = !situe ? undefined : (R.passages[cle] ? T.exact(R.passages[cle]) : passer?.(T, 'ancres', !!F) ?? []).sort((p, q) => p[0] - q[0]);
+    // Âge ou date écrits dans une autre langue : le programme les trouve dans la traduction.
+    const traduits = situe && F && !passages.length ? (passer?.(F, 'reperes', true) ?? []).sort((p, q) => p[0] - q[0]) : [];
+    if (situe && F && !passages.length && !traduits.length) passages = passer?.(T, 'ancres') ?? [];
+    g.donnees.push({ cle, valeur, libelle, texte, ...(miroir && { miroir }), qui: qui.filter(Boolean), ...plus, ...(situe && { passages, zones: passages.flatMap(([d, f]) => situer(x.texte, R.blocs, d, f)), mots: /^mention\/\d+\/(identite|personne)$/.test(cle) ? null : citation(x.texte ?? '', passages), ...(traduits.length && { traduits, motsTraduits: citation(x.traduction, traduits) }) }) });
   };
   const [acte] = groupes;
-  if (x.texte) ajouter(acte, 'acte/texte', createHash('sha256').update(JSON.stringify([x.texte, x.traduction ?? null])).digest('hex').slice(0, 12), x.traduction ? 'Transcription et traduction' : 'Transcription', 'Fidèle à l’acte');
-  if (x.date) ajouter(acte, 'acte/date', x.date, 'Date de l’acte', afficherDate(x.date), () => T.date(x.date));
-  if (x.lieu) ajouter(acte, 'acte/lieu', x.lieu, 'Lieu de l’acte', x.lieu, () => T.lieu(x.lieu));
+  if (x.texte) ajouter(acte, 'acte/texte', createHash('sha256').update(JSON.stringify([x.texte, null])).digest('hex').slice(0, 12), 'Transcription', 'Fidèle à l’acte');
+  // La traduction se juge à part : la corriger ne remet pas la transcription en cause.
+  if (x.traduction) ajouter(acte, 'acte/traduction', createHash('sha256').update(x.traduction).digest('hex').slice(0, 12), 'Traduction', 'Fidèle à la transcription');
+  if (x.date) ajouter(acte, 'acte/date', x.date, 'Date de l’acte', afficherDate(x.date), (T) => T.date(x.date));
+  if (x.lieu) ajouter(acte, 'acte/lieu', x.lieu, 'Lieu de l’acte', x.lieu, (T) => T.lieu(x.lieu));
 
   const faitsDe = (id) => elements.filter((e) => e.genre === 'fait' && e.qui === id).map((e) => e.x);
   for (const m of x.mentions) {
     const id = c.porteurs.get(m.id) ?? null, faits = id ? faitsDe(id) : [], ecrit = [m.prenoms, m.nom].filter(Boolean).join(' ') || 'Personne sans nom', g = { individu: id, mention: m.id, nom: id ? nom(id) : ecrit, role: dire(m.role), donnees: [], age: m.age };
     groupes.push(g); if (id && !parIndividu.has(id)) parIndividu.set(id, g);
-    if (situe) { g.ancres = R.passages[`mention/${m.id}/identite`] ? T.exact(R.passages[`mention/${m.id}/identite`]) : T.personne(m); if (id) ancres.set(id, g.ancres); }
+    if (situe) { g.ancres = R.passages[`mention/${m.id}/identite`] ? T.exact(R.passages[`mention/${m.id}/identite`]) : T.personne(m); g.reperes = F ? F.personne(m) : []; if (id) blocs.set(id, g); }
     const noter = (quoi, valeur, libelle, passer) => { if (valeur) ajouter(g, `mention/${m.id}/${quoi}`, valeur, libelle, valeur, passer); };
     // L'affectation se juge en tête du bloc, à part de ce qui est écrit dans l'acte.
-    if (id) ajouter(g, clePersonne(m.id), id, 'Personne', g.nom, () => g.ancres, situe ? { affectation: raisonDe(a, c, x, m) } : {});
-    const absents = situe ? motsAbsents(m, x) : []; ajouter(g, `mention/${m.id}/identite`, valeurIdentite(m), 'Nom dans l’acte', ecrit, () => g.ancres, absents.length ? { absents } : {});
-    noter('age', m.age, 'Âge', () => T.age(m.age, g.ancres));
+    if (id) ajouter(g, clePersonne(m.id), id, 'Personne', g.nom, (_, k) => g[k], situe ? { affectation: raisonDe(a, c, x, m) } : {});
+    const absents = situe ? motsAbsents(m, x) : []; ajouter(g, `mention/${m.id}/identite`, valeurIdentite(m), 'Nom dans l’acte', ecrit, (_, k) => g[k], absents.length ? { absents } : {});
+    noter('age', m.age, 'Âge', (T, k) => T.age(m.age, g[k]));
     // Le même métier ou domicile, déjà retenu comme fait de la personne, ne se vérifie qu'une fois.
-    if (!faits.some((f) => f.type === 'METIER' && plat(f.valeur) === plat(m.metier))) noter('metier', m.metier, 'Métier', () => T.mots(m.metier, g.ancres));
-    if (!faits.some((f) => f.type === 'RESIDENCE' && plat(m.lieu).includes(plat(f.valeur || f.lieu)))) noter('lieu', m.lieu, 'Lieu', () => T.lieu(m.lieu, g.ancres));
-    noter('note', m.note, 'Parenté ou remarque', () => T.note(m.note, g.ancres));
+    if (!faits.some((f) => f.type === 'METIER' && plat(f.valeur) === plat(m.metier))) noter('metier', m.metier, 'Métier', (T, k) => T.mots(m.metier, g[k]));
+    if (!faits.some((f) => f.type === 'RESIDENCE' && plat(m.lieu).includes(plat(f.valeur || f.lieu)))) noter('lieu', m.lieu, 'Lieu', (T, k) => T.lieu(m.lieu, g[k]));
+    noter('note', m.note, 'Parenté ou remarque', (T, k) => T.note(m.note, g[k]));
   }
-  const chez = (id) => { if (!parIndividu.has(id)) { const g = { individu: id, nom: nom(id), role: 'cité par déduction', donnees: [], ancres: situe ? T.personne(c.index.get(id)) : [] }; ancres.set(id, g.ancres); parIndividu.set(id, g); groupes.push(g); } return parIndividu.get(id); };
+  const chez = (id) => { if (!parIndividu.has(id)) { const g = { individu: id, nom: nom(id), role: 'cité par déduction', donnees: [], ancres: situe ? T.personne(c.index.get(id)) : [], reperes: F ? F.personne(c.index.get(id)) : [] }; blocs.set(id, g); parIndividu.set(id, g); groupes.push(g); } return parIndividu.get(id); };
   for (const { x: f, genre, qui } of elements) {
     const plus = { note: f.note }, ecrit = [f.valeur, afficherDate(f.date), f.lieu].filter(Boolean).join(', ') || 'Établi, sans précision';
-    const placer = (g) => () => {
-      if (f.type === 'NOM') return T.mots(f.valeur, g.ancres);
-      const v = f.valeur ? T.mots(f.valeur, g.ancres) : [];
+    // net : sans se rabattre sur le lieu, qui cacherait une date écrite dans l'autre texte.
+    const placer = (g) => (T, k, net) => {
+      if (f.type === 'NOM') return T.mots(f.valeur, g?.[k]);
+      // « née hier », dans un acte daté du lendemain : plus juste que le mois et l'année, écrits pour l'acte.
+      if (['NAISSANCE', 'DECES'].includes(f.type) && jour(f.date) !== null && jour(f.date) + 1 === jour(x.date)) { const h = T.veille(); if (h.length) return h; }
+      const v = f.valeur ? T.mots(f.valeur, g?.[k]) : [];
       // L'année d'un métier ou d'un domicile est celle de l'acte : la montrer n'apprend rien.
-      const l = [...v, ...(!(v.length && ['METIER', 'RESIDENCE'].includes(f.type)) && f.date && !/^vers/.test(f.date) ? T.date(f.date, g.ancres) : [])];
-      return l.length ? l : f.type === 'NAISSANCE' && g.age ? T.age(g.age, g.ancres) : f.lieu ? T.lieu(f.lieu, g.ancres) : [];
+      const l = [...v, ...(!(v.length && ['METIER', 'RESIDENCE'].includes(f.type)) && f.date && !/^vers/.test(f.date) ? T.date(f.date, g?.[k]) : [])];
+      return l.length ? l : f.type === 'NAISSANCE' && g?.age ? T.age(g.age, g?.[k]) : f.lieu && !(net && f.date) ? T.lieu(f.lieu, g?.[k]) : [];
     };
     if (genre === 'fait') { const g = chez(qui); ajouter(g, cleFait(qui, f), valeurFait(f), titre(f.type), ecrit, placer(g), plus); }
     else if (genre === 'lien') {
       const e = chez(f.enfant), p = chez(f.parent), nature = f.nature === 'biologique' ? '' : ` (${f.nature})`, deux = { ...plus, qui: [f.enfant, f.parent] };
-      ajouter(e, cleLien(f), valeurLien(f), ENFANT[c.index.get(f.enfant)?.sexe] ?? 'Enfant de', `${nom(f.parent)}${nature}`, () => ancres.get(f.parent) ?? [], { ...deux, vers: f.parent });
-      ajouter(p, cleLien(f), valeurLien(f), LIEN[f.role], `${nom(f.enfant)}${nature}`, () => ancres.get(f.enfant) ?? [], { ...deux, vers: f.enfant });
+      ajouter(e, cleLien(f), valeurLien(f), ENFANT[c.index.get(f.enfant)?.sexe] ?? 'Enfant de', `${nom(f.parent)}${nature}`, (_, k) => autour(f.parent, k), { ...deux, vers: f.parent });
+      ajouter(p, cleLien(f), valeurLien(f), LIEN[f.role], `${nom(f.enfant)}${nature}`, (_, k) => autour(f.enfant, k), { ...deux, vers: f.enfant });
     }
     else {
       const l = [qui.a, qui.b].filter(Boolean); l.forEach(chez);
       for (const id of l) {
-        const autre = l.find((y) => y !== id), avec = autre ? nom(autre) : 'conjoint inconnu', deux = { ...plus, qui: l, ...(autre && { vers: autre }) }, lui = () => ancres.get(autre) ?? [];
+        const autre = l.find((y) => y !== id), avec = autre ? nom(autre) : 'conjoint inconnu', deux = { ...plus, qui: l, ...(autre && { vers: autre }) }, lui = (_, k) => autour(autre, k);
         if (genre === 'union') ajouter(chez(id), cleUnion(qui.brut), 'couple', EPOUX[c.index.get(id)?.sexe] ?? 'En couple avec', avec, lui, deux);
-        else ajouter(chez(id), cleFait(qui.brut, f), valeurFait(f), titre(f.type), `${ecrit}, avec ${avec}`, () => { const d = placer({ ancres: [] })(); return d.length ? d : l.flatMap((y) => ancres.get(y) ?? []); }, deux);
+        else ajouter(chez(id), cleFait(qui.brut, f), valeurFait(f), titre(f.type), `${ecrit}, avec ${avec}`, (T, k, net) => { const d = placer(null)(T, k, net); return d.length || net ? d : l.flatMap((y) => autour(y, k)); }, deux);
       }
     }
   }
@@ -105,7 +114,7 @@ function lire(a, c, x, situe) {
   // Affectation refusée : son bloc et ses liens attendent la bonne personne. Toutes refusées : l'acte entier est écarté.
   const jugees = donnees.filter((d) => d.cle.endsWith('/personne')), refusees_ = jugees.filter((d) => d.etat === 'conteste'), rejete = jugees.length > 0 && refusees_.length === jugees.length, dehors = new Set(refusees_.map((d) => d.valeur).filter((id) => c.refus.has(`${x.id}|${id}`)));
   for (const g of groupes) { const refus = g.donnees.some((d) => refusees_.includes(d)); for (const d of g.donnees) if (!jugees.includes(d) && (rejete || refus || d.qui.some((id) => dehors.has(id)))) d.suspendu = true; }
-  return groupes.filter((g) => g.donnees.length).map(({ ancres: _, age: __, ...g }) => ({ ...g, etat: etatBloc(g) }));
+  return groupes.filter((g) => g.donnees.length).map(({ ancres: _, reperes: ___, age: __, ...g }) => ({ ...g, etat: etatBloc(g) }));
 }
 /** « valide » : la bonne personne, et chaque donnée du bloc jugée, juste ou fausse. « refuse » : pas elle. Sinon « a_valider ». Une personne sans fiche n'a pas d'affectation. */
 function etatBloc(g) {
@@ -119,11 +128,15 @@ const estValide = (b, p) => b.total > 0 && b.valides + b.contestees === b.total 
 const estRejete = (groupes) => { const l = groupes.filter((g) => g.individu && g.mention); return l.length > 0 && l.every((g) => g.etat === 'refuse'); };
 /** Pour qui l'acte est validé, même si d'autres blocs attendent. */
 const validePour = (groupes) => { const l = groupes.filter((g) => g.individu), non = new Set(l.filter((g) => g.etat === 'a_valider').map((g) => g.individu)); return [...new Set(l.filter((g) => g.etat === 'valide' && !non.has(g.individu)).map((g) => g.individu))]; };
-const etats = (groupes, p) => ({ valide: estValide(bilan(groupes), p), rejete: estRejete(groupes), pour: validePour(groupes) });
+/** Texte et personnes validés, mais des données ajoutées depuis, ou jamais jugées, attendent : ce qui est acquis le reste. */
+const estACompleter = (groupes, p) => {
+  const d = groupes.flatMap((g) => g.donnees), qui = d.filter((x) => x.cle.endsWith('/personne')); return !estValide(bilan(groupes), p) && !p.ajoutees.length && !d.some((x) => x.modifiee) && qui.some((x) => x.etat === 'valide') && [...qui, ...d.filter((x) => ['acte/texte', 'acte/traduction'].includes(x.cle))].every((x) => x.etat);
+};
+const etats = (groupes, p) => ({ valide: estValide(bilan(groupes), p), aCompleter: estACompleter(groupes, p), rejete: estRejete(groupes), pour: validePour(groupes) });
 const exiger = (a, id) => { const x = lireActe(a, id); if (!x) throw refus('invalide', `Acte inconnu : A${id}`); return x; };
 
 const confianceDe = (a, x) => confianceActe(x, x.mentions.flatMap((m) => tous(a, "SELECT confiance FROM rattachements WHERE mention_id=? AND statut<>'ecarte'", m.id)).map((r) => r.confiance));
-/** Ce que l’utilisateur a jugé, acte par acte. pour : les personnes dont le bloc est validé. Un acte jamais touché n'y est pas. @returns {Map<number,{valide:boolean, rejete:boolean, pour:string[]}>} */
+/** Ce que l’utilisateur a jugé, acte par acte. pour : les personnes dont le bloc est validé. Un acte jamais touché n'y est pas. aCompleter : le texte et les personnes sont validés, il reste des données. @returns {Map<number,{valide:boolean, aCompleter:boolean, rejete:boolean, pour:string[]}>} */
 export const etatsActes = (a) => lecture(a, () => { const c = contexte(a); return new Map([...c.decisions.keys()].flatMap((n) => { const x = lireActe(a, n); return x ? [[n, etats(lire(a, c, x, false), resumer(a, c, x))]] : []; })); });
 /** Actes validés par l’utilisateur. @returns {Set<number>} */
 export const actesValides = (a) => new Set([...etatsActes(a)].filter(([, e]) => e.valide).map(([n]) => n));

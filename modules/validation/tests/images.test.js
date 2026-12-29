@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ouvrirArbre } from '../../../commun/base.js';
-import * as M from '../../memoire/contrat.js';
+import * as Brut from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../contrat.js';
+
+const M = { ...Brut, enregistrerActe: sansPorte(Brut.enregistrerActe) };
 
 let n = 0;
 async function jeu() {

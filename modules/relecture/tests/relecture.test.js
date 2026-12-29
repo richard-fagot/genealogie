@@ -4,10 +4,14 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe, lireActe } from '../../memoire/contrat.js';
-import { commenter, informations, transmettre } from '../../validation/contrat.js';
+import { enregistrerActe as poserBrut, lireActe } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
+import { aReverifier } from '../../report/contrat.js';
+import { commenter, informations, transmettre, verifier } from '../../validation/contrat.js';
 import { lister } from '../../audit/contrat.js';
 import { commandes, surveiller } from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 function monter() {
   const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'rel-'))), n = enregistrerActe(a, { type: 'naissance', date: '3 août 1916', lieu: 'Lambres', texte: 'Bagot Pierre, le trois aout', doutes: 'Mois incertain.', lecture: 'complete', mentions: [{ nom: 'Bagot', prenoms: 'Pierre', role: 'enfant' }] });
@@ -17,6 +21,10 @@ function monter() {
 /** Un faux Claude : rend ce qu'on lui dit et garde ce qu'il a reçu. */
 const faux = (reponse, vus = []) => Object.assign((a, demande) => { const d = JSON.parse(demande); vus.push(d); return { fin: Promise.resolve().then(() => reponse(d)).then((resultat) => ({ resultat, tokens: 10 })), arreter: () => {} }; }, { vus });
 
+test('Claude corrige un passage : la donnée déjà jugée qui s’y appuie est à revérifier', async () => {
+  const { a, n, m, dire } = monter(), d = informations(a, n).groupes.flatMap((g) => g.donnees).find((y) => y.cle === `mention/${m}/identite`); verifier(a, n, [{ cle: d.cle, valeur: d.valeur, decision: 'valide' }]); dire('C’est Bigot');
+  const s = surveiller(a, { executer: faux((x) => ({ reponses: x.a_traiter.map((y) => ({ fil: y.fil, texte: 'Corrigé.' })), remplacements: [{ champ: 'texte', avant: 'Bagot', apres: 'Bigot' }] })) }); s.prevenir(n); await s.attendre(); assert.deepEqual(aReverifier(a, n).map((y) => [y.cle, y.avant]), [[d.cle, 'Bagot Pierre']]);
+});
 test('un commentaire transmis reçoit sa réponse et la correction, sur cet acte seulement', async () => {
   const { a, n, m, dire, fils } = monter(), autre = enregistrerActe(a, { type: 'deces', date: '1950', texte: 'Autre', mentions: [{ nom: 'Roux', role: 'defunt' }] }).id, f = dire('Le mois est sûr', { cle: 'acte/doutes', debut: 0, extrait: 'Mois incertain.' });
   commenter(a, n, { texte: 'brouillon secret' });

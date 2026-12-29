@@ -1,6 +1,6 @@
 # 001. Langage et outils (23/12/2026, accepté)
 
-**Décision** : JavaScript sur Node 26, sans compilation. Tests avec `node --test`. Seule dépendance : `sharp`, pour les images.
+**Décision** : JavaScript sur Node 26, sans compilation. Tests avec `node --test`. Dépendances : `sharp`, pour les images ; `talisman`, pour comparer les noms (décision 037).
 
 **Pourquoi** : SQLite, tests et chiffrement sont intégrés à Node ; le site utilisera le même langage.
 

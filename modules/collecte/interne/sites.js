@@ -70,5 +70,10 @@ export async function ouvrirPage(a, nom, agent, adresse, { source, pause = PAUSE
   appendFileSync(f, `${new Date().toISOString()}\t${agent}\t${adresse}\n`);
   return reste(a, s, tenant(a, s));
 }
+/** Combien de vues cet agent vient d'ouvrir l'une après l'autre dans le même registre. Informe, n'empêche rien. */
+export function vuesDeSuite(a, nom, agent, source) {
+  const l = pages(carnet(a, lireSite(nom, source))).map((x) => x.split('\t')).filter((x) => x[1] === agent).map((x) => x[2]?.match(/^(.*?)(\d+)\D*$/)).reverse(); let n = l[0] ? 1 : 0;
+  while (n && l[n] && l[n][1] === l[0][1] && Math.abs(l[n][2] - l[n - 1][2]) === 1) n++; return n;
+}
 export const sitesPris = (a) => readdirSync(commun(a, 'tenus')).filter((f) => f.endsWith('.json')).map((f) => ({ adresse: f.slice(0, -5), ...JSON.parse(readFileSync(join(commun(a, 'tenus'), f), 'utf8')) }));
 export const compterPages = (a) => readdirSync(commun(a, 'pages')).filter((f) => f.endsWith(`${jour()}.txt`)).map((f) => ({ adresse: f.slice(0, -15), n: pages(join(commun(a, 'pages'), f)).length }));

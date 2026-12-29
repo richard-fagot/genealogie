@@ -2,6 +2,7 @@
 import { agir } from '../../audit/contrat.js';
 import { lancer } from './forme.js';
 import { appliquer, appliquerReste } from './appliquer.js';
+import { completerReponse, manquesDe } from './lecture.js';
 import { exiger, lireDepot, noter, tousDepots } from './depots.js';
 import { demander, demanderReste, viderTravail } from './dossier.js';
 
@@ -12,7 +13,10 @@ export function surveiller(a, { executer = lancer, fini = () => {} } = {}) {
     const debut = Date.now(), passage = d.etat === 'attente' ? 'acte' : 'reste';
     try {
       const demande = await (passage === 'acte' ? demander : demanderReste)(a, d); if (ferme) return;
-      claude = executer(a, passage, demande); const { resultat, tokens } = await claude.fin; if (ferme || lireDepot(a, d.id).etat === 'retire') return;
+      claude = executer(a, passage, demande); let { resultat, tokens } = await claude.fin;
+      // Deux renvois au plus, avec la seule liste des manques et le texte. Ce qui manque encore va à l'utilisateur : son document n'est jamais refusé.
+      for (let i = 0, l; i < 2 && !ferme && (l = manquesDe(d, resultat)).length; i++) try { claude = executer(a, 'manques', JSON.stringify({ depot: d.id, actes: l }, null, 1)); const c = await claude.fin; tokens += c.tokens; completerReponse(resultat, c.resultat); } catch (e) { if (ferme) return; break; }
+      if (ferme || lireDepot(a, d.id).etat === 'retire') return;
       await (passage === 'acte' ? appliquer : appliquerReste)(a, d.id, resultat, { tokens, secondes: Math.round((Date.now() - debut) / 1000) });
     } catch (e) { if (!ferme && lireDepot(a, d.id).etat !== 'retire') noter(a, d.id, { erreur: e.message.slice(0, 500), secondes: d.secondes + Math.round((Date.now() - debut) / 1000) }); }
     finally { claude = null; }

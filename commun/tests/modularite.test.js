@@ -18,6 +18,9 @@ test('frontières des modules', () => {
   }
   assert.deepEqual(fautes, []);
 });
+test('une seule porte : hors des tests, seul lecture ouvre la base aux actes', () => {
+  const fautes = modules.flatMap((m) => js(m).filter(([f, t]) => m !== 'lecture' && !f.includes('/tests/') && (/\bparLaPorte\b/.test(t) || (m !== 'memoire' && /\benregistrerActe\b/.test(t)))).map(([f]) => f)); assert.deepEqual(fautes, []);
+});
 test('CLAUDE.md de module : présent, 40 lignes au plus', () => {
   for (const m of modules) { const f = join(racine, m, 'CLAUDE.md'); assert.ok(existsSync(f), f); assert.ok(readFileSync(f, 'utf8').trim().split('\n').length <= 40, f); }
 });

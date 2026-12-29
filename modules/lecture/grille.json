@@ -1,0 +1,42 @@
+{
+ "version": 2,
+ "lisez_moi": "Données attendues par type d'acte. E : exigée, son absence est montrée. H : habituelle, sans alerte. « A|B » : l'une des deux suffit. « sujet » : rôle de la personne que l'acte concerne. Les tables et pages de registre n'ont pas de grille.",
+ "civil_depuis": "20 septembre 1792",
+ "indices": { "lisez_moi": "Sans un de ces mots dans le texte (sans accents), une donnée exigée absente ne sonne pas. L'événement principal sonne toujours. Français seulement.", "PERE": "fils|fille|pere|peres|parents", "MERE": "fils|fille|mere|meres|parents|epouse", "NAISSANCE": "ne|nee|nes|naissance|naquit|age|agee|ages" },
+ "actes": {
+  "naissance": { "sujet": "^enfant$", "civil": { "NAISSANCE|BAPTEME": "E", "PERE": "E", "MERE": "E" }, "paroissial": { "NAISSANCE|BAPTEME": "E", "PERE": "H", "MERE": "H" } },
+  "bapteme": { "sujet": "^enfant$", "paroissial": { "BAPTEME|NAISSANCE": "E", "PERE": "H", "MERE": "H" } },
+  "mariage": { "sujet": "^epou(x|se)$", "civil": { "MARIAGE": "E", "NAISSANCE|AGE": "E", "PERE": "E", "MERE": "E" }, "paroissial": { "MARIAGE": "E", "NAISSANCE|AGE": "H", "PERE": "H", "MERE": "H" } },
+  "mariage_religieux": { "sujet": "^epou(x|se)$", "paroissial": { "MARIAGE": "E", "NAISSANCE|AGE": "H", "PERE": "H", "MERE": "H" } },
+  "deces": { "sujet": "^defunte?$", "civil": { "DECES": "E", "NAISSANCE|AGE": "E" }, "paroissial": { "DECES|INHUMATION": "E", "NAISSANCE|AGE": "H" } },
+  "sepulture": { "sujet": "^defunte?$", "paroissial": { "INHUMATION|DECES": "E", "NAISSANCE|AGE": "H" } }
+ },
+ "porte": {
+  "lisez_moi": "Ce que Claude doit répondre quand un acte entre. E : toujours. H : seulement si l'acte concerne la famille. « roles » : personnes sans lesquelles l'acte n'est pas lu. « depuis » inclus, « avant » exclu. « A|B » : l'une des deux suffit. LIEU : domicile. Acte en langue étrangère : seulement l'événement et les parents.",
+  "indices": { "lisez_moi": "Une donnée dite absente sans motif est refusée si le texte (sans accents) contient un de ces mots. Français seulement.", "PERE": "fils|fille|pere", "MERE": "fils|fille|mere", "NAISSANCE": "ne|nee|nes|naissance|naquit", "LIEU_NAISSANCE": "ne a|nee a|natif|native|naissance", "AGE": "age|agee|ages", "CONJOINT": "epoux|epouse|mari|marie|mariee|veuf|veuve|femme|conjoint|conjointe", "BAPTEME": "baptise|baptisee|bapteme", "DECES": "decede|decedee|deces|mort|morte|trepas", "INHUMATION": "inhume|inhumee|inhumation|enterre|enterree|sepulture", "PARRAIN": "parrain|parain", "MARRAINE": "marraine|maraine", "CONTRAT": "contrat" },
+  "actes": {
+   "bapteme": { "roles": ["^enfant$"], "blocs": [
+    { "de": "^enfant$", "avant": "1667", "donnees": { "BAPTEME": "E", "PERE": "H", "MERE": "H", "NAISSANCE": "H", "PARRAIN": "H", "MARRAINE": "H" } },
+    { "de": "^enfant$", "depuis": "1667", "donnees": { "BAPTEME": "E", "PERE": "E", "MERE": "E", "NAISSANCE": "E", "PARRAIN": "E", "MARRAINE": "E" } },
+    { "de": "^(pere|mere)$", "donnees": { "METIER": "H", "LIEU": "H" } } ] },
+   "naissance": { "roles": ["^enfant$"], "blocs": [
+    { "de": "^enfant$", "avant": "20 septembre 1792", "donnees": { "NAISSANCE|BAPTEME": "E", "PERE": "E", "MERE": "E", "PARRAIN": "H", "MARRAINE": "H" } },
+    { "de": "^enfant$", "depuis": "20 septembre 1792", "donnees": { "NAISSANCE": "E", "SEXE": "E", "PERE": "E", "MERE": "E", "MARGE": "H" } },
+    { "de": "^(pere|mere)$", "avant": "28 octobre 1922", "donnees": { "AGE|NAISSANCE": "H", "METIER": "H", "LIEU": "H" } },
+    { "de": "^(pere|mere)$", "depuis": "28 octobre 1922", "donnees": { "NAISSANCE": "E", "LIEU_NAISSANCE": "E", "METIER": "H", "LIEU": "H" } } ] },
+   "mariage": { "roles": ["^epoux$", "^epouse$"], "blocs": [
+    { "de": "^epou(x|se)$", "avant": "20 septembre 1792", "donnees": { "MARIAGE": "E", "PERE": "H", "MERE": "H", "AGE|NAISSANCE": "H", "METIER": "H", "LIEU": "H" } },
+    { "de": "^epou(x|se)$", "depuis": "20 septembre 1792", "avant": "28 octobre 1922", "donnees": { "MARIAGE": "E", "AGE|NAISSANCE": "E", "LIEU_NAISSANCE": "E", "PERE": "E", "MERE": "E", "METIER": "H", "LIEU": "H" } },
+    { "de": "^epou(x|se)$", "depuis": "28 octobre 1922", "donnees": { "MARIAGE": "E", "NAISSANCE": "E", "LIEU_NAISSANCE": "E", "PERE": "E", "MERE": "E", "METIER": "H", "LIEU": "H" } },
+    { "de": "^epoux$", "depuis": "1851", "donnees": { "CONTRAT": "H", "MARGE": "H" } } ] },
+   "mariage_religieux": { "roles": ["^epoux$", "^epouse$"], "blocs": [
+    { "de": "^epou(x|se)$", "donnees": { "MARIAGE": "E", "PERE": "H", "MERE": "H", "AGE|NAISSANCE": "H", "METIER": "H", "LIEU": "H" } } ] },
+   "deces": { "roles": ["^defunte?$"], "blocs": [
+    { "de": "^defunte?$", "avant": "20 septembre 1792", "donnees": { "DECES|INHUMATION": "E", "AGE|NAISSANCE": "H", "CONJOINT": "H", "PERE": "H", "MERE": "H", "METIER": "H", "LIEU": "H" } },
+    { "de": "^defunte?$", "depuis": "20 septembre 1792", "donnees": { "DECES": "E", "AGE|NAISSANCE": "E", "CONJOINT": "E", "PERE": "H", "MERE": "H", "LIEU_NAISSANCE": "H", "METIER": "H", "LIEU": "H" } } ] },
+   "sepulture": { "roles": ["^defunte?$"], "blocs": [
+    { "de": "^defunte?$", "avant": "1667", "donnees": { "INHUMATION": "E", "DECES": "H", "AGE|NAISSANCE": "H", "CONJOINT": "H", "PERE": "H", "MERE": "H" } },
+    { "de": "^defunte?$", "depuis": "1667", "donnees": { "INHUMATION": "E", "DECES": "E", "AGE|NAISSANCE": "H", "CONJOINT": "H", "PERE": "H", "MERE": "H", "METIER": "H", "LIEU": "H" } } ] }
+  }
+ }
+}

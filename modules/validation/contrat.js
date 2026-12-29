@@ -1,8 +1,8 @@
 // Contrat public du module validation. Seul fichier importable par les autres modules.
-import { lireIndividus, declarer, dossier, actesDe, completer, arbitrer, arbitragesDe, sujetsDe } from './interne/donnees.js';
+import { lireIndividus, declarer, dossier, actesDe, completer, corrigerFait, deplacerSource, arbitrer, arbitragesDe, sujetsDe } from './interne/donnees.js';
 import { aJustifier, direValeur, lireArbitrages, reprendreJustifications, sujetDe } from './interne/arbitrages.js';
 import { nomComplet, nomFiche, ecrireFicheIndividu, statutClair, sansImage } from './interne/fiches.js';
-import { proposer, rouvrir, detacher, decider, annulerDecision, aRevoir } from './interne/decisions.js';
+import { proposer, rouvrir, detacher, affecter, decider, annulerDecision, aRevoir } from './interne/decisions.js';
 import { aValider, actesAValider, carnetDe } from './interne/carnet.js';
 import { noter, cibler, recherchesDe, controler, ELEMENTS } from './interne/recherches.js';
 import { signatures, deciderSignature, versionSignature, actesSansImage, etatImages, purgerImages } from './interne/controles.js';
@@ -11,14 +11,14 @@ import { parenteCitee } from './interne/parente.js';
 import { informations, etatsActes, actesValides, verifier, appliquerActes, commenter, effacerCommentaire, transmettre, reglerFil, repondre, donnerAvis, motsDeClaude, enAttente, contestees } from './interne/informations.js';
 import { verifDe, etatDonnee, etatCouple } from './interne/verifications.js';
 import { aIdentifier, affectationsSansRaison, justifierAffectation, refusees, reprendreAffectations } from './interne/affectations.js';
-import { confianceActe } from './interne/confiance.js';
+import { confianceActe, estReconstitue } from './interne/confiance.js';
 import { genre, sujets, vies } from './interne/sujets.js';
 import { decrireRecherche, lireActe } from '../memoire/contrat.js';
 import { geste } from '../audit/contrat.js';
 import { plat } from '../../commun/noms.js';
 
-export { lireIndividus, declarer, dossier, nomComplet, nomFiche, ecrireFicheIndividu, proposer, completer, rouvrir, detacher, decider, annulerDecision, aRevoir, aValider, carnetDe, recherchesDe, signatures, deciderSignature, versionSignature, actesSansImage, etatImages, purgerImages,
-  lignee, racineDe, fratrieDe, informations, actesAValider, verifier, verifDe, etatDonnee, etatCouple, confianceActe, etatsActes, actesValides, aIdentifier, refusees, arbitrer, arbitragesDe, sujetDe, commenter, effacerCommentaire, transmettre, reglerFil, repondre, donnerAvis, motsDeClaude, genre, sujets, vies, ELEMENTS };
+export { lireIndividus, declarer, dossier, nomComplet, nomFiche, ecrireFicheIndividu, proposer, completer, rouvrir, detacher, affecter, decider, annulerDecision, aRevoir, aValider, carnetDe, recherchesDe, signatures, deciderSignature, versionSignature, actesSansImage, etatImages, purgerImages,
+  lignee, racineDe, fratrieDe, informations, actesAValider, verifier, verifDe, etatDonnee, etatCouple, confianceActe, estReconstitue, deplacerSource, corrigerFait, etatsActes, actesValides, aIdentifier, refusees, arbitrer, arbitragesDe, sujetDe, commenter, effacerCommentaire, transmettre, reglerFil, repondre, donnerAvis, motsDeClaude, genre, sujets, vies, ELEMENTS };
 
 /** Accepte un début d'identifiant (8 caractères suffisent). */
 export function trouverId(a, debut) {
@@ -38,6 +38,11 @@ const TOUS = ['valide', 'a_valider', 'en_cours'];
 /** Personnes dont le nom affiché contient tous les mots : une personne au double nom répond aux deux. */
 export const chercherIndividus = (a, mots) => { const l = plat(mots).split(' '); return lireIndividus(a, TOUS).individus.filter((i) => l.every((m) => plat(nomComplet(i)).includes(m))); };
 
+/** Une date écartée n'est pas oubliée : un acte de plus qui la donne répète sans doute la même erreur, il n'annonce pas un homonyme. */
+function ecartees(a, sujet, s) {
+  const x = s.fil[0], l = s.choix.Utilisateur ? (arbitragesDe(a, x.individu_id)[sujet]?.valeurs ?? []).filter((v) => !v.retenu) : [];
+  return l.length ? ['ÉCARTÉ', `ÉCARTÉ ${x.individu_id.slice(0, 8)} ${nomComplet(dossier(a, x.individu_id).individu)}, ${sujet.split('/').slice(1).join('/')} : ${l.map((v) => `${v.texte} (${v.source})`).join(' ; ')}. ${s.doute ? 'Choix incertain : cherche un acte qui tranche.' : 'Choix sûr : un autre acte peut répéter cette erreur, il ne prouve pas un homonyme.'}`] : null;
+}
 export const commandes = {
   proposer: {
     aide: '<json> {id?,nom,prenoms,sexe,avis,preuves,doutes,contradictions,homonymes,leve,faits,parents,enfants,unions,mentions} ; voir CLAUDE.md', json: true,
@@ -117,9 +122,9 @@ export const commandes = {
   },
   'reprendre-justifications': { aide: '[--confirmer] une fois, par arbre : l’ancienne table devient le fil des justifications (décision 031)', faire: (a, o) => { const r = reprendreJustifications(a, { confirmer: o.confirmer === true }); return !r ? 'Rien à reprendre.' : `Avant ${JSON.stringify(r.avant)}${r.apres ? `, après ${JSON.stringify(r.apres)} : repris` : ' : à reprendre'}`; } },
   doutes: {
-    aide: 'doutes, choix et justifications de l’utilisateur sur les fiches, à prendre en compte dans les recherches', long: true,
-    faire: (a) => [...lireArbitrages(a)].flatMap(([sujet, s]) => [s.doute && ['DOUTE', s.doute], s.choix.Utilisateur && ['CHOIX', s.choix.Utilisateur], ...s.fil.filter((x) => x.auteur === 'Utilisateur' && x.nature === 'justification').map((x) => ['JUSTIFICATION', x])].filter(Boolean)
-      .map(([mot, x]) => `${mot} ${x.individu_id.slice(0, 8)} ${nomComplet(dossier(a, x.individu_id).individu)}, ${sujet.split('/').slice(1).join('/')}${x.valeur ? ` = ${x.valeur.split('|').filter(Boolean).join(', ')}` : ''}${x.texte ? ` : ${x.texte}` : ''}`)).join('\n') || 'Aucun doute.',
+    aide: '[personne] doutes, choix et justifications de l’utilisateur sur les fiches, et dates écartées qu’un autre acte peut répéter : à lire avant toute recherche', long: true,
+    faire: (a, o, [qui] = []) => [...lireArbitrages(a)].filter(([, s]) => !qui || s.fil[0].individu_id === trouverId(a, qui)).flatMap(([sujet, s]) => [ecartees(a, sujet, s), s.doute && ['DOUTE', s.doute], s.choix.Utilisateur && ['CHOIX', s.choix.Utilisateur], ...s.fil.filter((x) => x.auteur === 'Utilisateur' && x.nature === 'justification').map((x) => ['JUSTIFICATION', x])].filter(Boolean)
+      .map(([mot, x]) => mot === 'ÉCARTÉ' ? x : `${mot} ${x.individu_id.slice(0, 8)} ${nomComplet(dossier(a, x.individu_id).individu)}, ${sujet.split('/').slice(1).join('/')}${x.valeur ? ` = ${x.valeur.split('|').filter(Boolean).join(', ')}` : ''}${x.texte ? ` : ${x.texte}` : ''}`)).join('\n') || 'Aucun doute.',
   },
   repondre: { aide: '<commentaire> --texte "…" répond dans le fil ; l’utilisateur seul le dit réglé', faire: (a, o, [id]) => { repondre(a, +String(id).replace(/^C/i, ''), o.texte); return 'Répondu.'; } },
   donnees: {

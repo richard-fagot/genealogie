@@ -30,8 +30,9 @@ Trouver les parents d'un oncle ne prouve pas ceux de l'ascendant : il faut l'act
 ## 2. Chercher sans parcourir
 
 1. **Table avant registre.** Une table donne la date, la date donne la vue.
-2. **Partir du plus petit intervalle connu.** Les vues déjà datées servent de bornes.
+2. **Partir du plus petit intervalle connu.** Les vues déjà datées servent de bornes : `./gen memoire etat-registre <registre>`.
 3. **Dichotomie.** Ouvre une vue, lis une seule date, enregistre-la, réduis l'intervalle. Si la date visée est connue, vise juste par proportion plutôt qu'au milieu.
+   `./gen memoire prochaine-vue <registre> <date> --a <dernière vue>` donne la vue à ouvrir, puis l'intervalle final. `--de` et `--a` : la partie du volume ; `--bornes "112=12 mai 1845;200=3 juin 1850"` : ce que tu as lu et qui n'est pas encore dans la base.
 4. **Lire en entier** seulement les vues de l'intervalle final.
 
 500 vues : environ 9 ouvertures.
@@ -42,6 +43,7 @@ La dichotomie suppose un ordre. Vérifie-le :
 |---|---|
 | Table classée par initiale seulement | Dichotomie jusqu'à la lettre, puis lecture de toute la lettre |
 | Plusieurs années, paroisses ou types d'actes dans un volume | Repérer les ruptures, traiter chaque partie séparément |
+| Volume relié du plus récent au plus ancien | Même méthode à rebours (`prochaine-vue` le reconnaît à trois dates, et donne l’année entière à lire) |
 | Dates qui reculent | Registre mélangé : resserrer autour de la rupture |
 | Acte transcrit plus tard (jugement, décès hors commune) | Fin d'année et mentions marginales |
 | Calendrier républicain (1793-1805) | Convertir, garder les deux dates |

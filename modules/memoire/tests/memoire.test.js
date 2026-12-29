@@ -5,7 +5,11 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, truncateSync, stat
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import * as M from '../contrat.js';
+import * as Brut from '../contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
+import { parLaPorte } from '../../../commun/porte.js';
+
+const M = { ...Brut, enregistrerActe: sansPorte(Brut.enregistrerActe) };
 
 const neuf = () => { const d = mkdtempSync(join(tmpdir(), 'gen-')); return { d, a: ouvrirArbre('essai', d) }; };
 const image = (f, w = 40, h = 30, c = '#a00') => sharp({ create: { width: w, height: h, channels: 3, background: c } }).jpeg().toFile(f);
@@ -104,4 +108,10 @@ test('sauvegarde du jour : une par arbre, seulement s’il a changé ; garde les
   await M.sauvegarder(a, s); const main = readdirSync(s); assert.equal((await faire('2026-01-01')).length, 1); assert.deepEqual(await faire('2026-01-01'), []); assert.deepEqual(await faire('2026-01-02'), [], 'rien de changé');
   for (const j of ['2026-01-03', '2026-01-04', '2026-01-05']) { const f = join(a.dossier, 'note.md'); writeFileSync(f, j); const dans = new Date(Date.now() + 60000); utimesSync(f, dans, dans); assert.equal((await faire(j)).length, 1, j); }
   assert.deepEqual(readdirSync(s).sort(), [...main, 'essai-auto-2026-01-03.tar', 'essai-auto-2026-01-04.tar', 'essai-auto-2026-01-05.tar'].sort());
+});
+test('reindexer : un nom polonais écrit avec l’ancienne règle se retrouve, et rien de lu ne change', () => {
+  const { a } = neuf(), { id } = M.enregistrerActe(a, { type: 'naissance', sans_localisation: 'essai', date: '1890', texte: 'Michał Wrzołek', mentions: [{ role: 'enfant', nom: 'Wrzołek', prenoms: 'Michał' }] }), avant = JSON.stringify(M.lireActe(a, id)), n = (nom) => M.chercher(a, { nom }).total, refaire = () => parLaPorte(a, () => M.reindexer(a));
+  assert.deepEqual(['Wrzolek', 'Wrzołek'].map(n), [1, 1]); parLaPorte(a, () => a.db.exec("UPDATE mentions SET nom_plat='wrzo ek',nom_phon='vrso',prenoms_plat='micha'")); a.db.exec('DELETE FROM actes_fts'); assert.equal(n('Wrzolek'), 0);
+  assert.equal(refaire(), 3); assert.deepEqual(['Wrzolek', 'Wrzołek'].map(n), [1, 1]); assert.equal(refaire(), 0);
+  const plats = (t) => t.replace(/"(nom|prenoms|lieu)_(plat|phon)":[^,}]*/g, ''); assert.equal(plats(JSON.stringify(M.lireActe(a, id))), plats(avant));
 });

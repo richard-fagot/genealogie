@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ouvrirArbre } from '../../../commun/base.js';
-import * as M from '../contrat.js';
+import * as Brut from '../contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import { direZone, englober } from '../interne/localisation.js';
+
+const M = { ...Brut, enregistrerActe: sansPorte(Brut.enregistrerActe) };
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'loc-')));
 const registre = (a, x = {}) => M.enregistrerRegistre(a, { site: 'Agatha', commune: 'Houtem', type: 'mariages', debut: 1720, fin: 1774, cote: 'C1', ...x });

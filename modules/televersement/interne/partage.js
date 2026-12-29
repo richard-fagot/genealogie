@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { listerArbres, ouvrirArbre } from '../../../commun/base.js';
 import { lireDate } from '../../../commun/dates.js';
 import { geste } from '../../audit/contrat.js';
-import { enregistrerActe, enregistrerRegistre, enregistrerReperes, enregistrerVue, lireActe, lireReperes, manqueLieu, vuesAvecImage } from '../../memoire/contrat.js';
+import { donneesLues, enregistrer } from '../../lecture/contrat.js';
+import { enregistrerRegistre, enregistrerReperes, enregistrerVue, lireActe, lireReperes, manqueLieu, vuesAvecImage } from '../../memoire/contrat.js';
 import { completer, dossier, ecrireFicheIndividu, genre, lignee, lireIndividus } from '../../validation/contrat.js';
 
 const TOUS = ['valide', 'a_valider', 'en_cours'], jour = (t) => t ? lireDate(t)?.min : null;
@@ -54,10 +55,11 @@ export async function partager(a, acte) {
     const y = [...cites].map((n) => lireActe(b, n)).find((z) => z.type === x.type && jour(z.date) === jour(x.date)) ?? null;
     if (y && (y.vues.some((v) => v.image) || !x.vues.some((v) => v.image))) return null;
     const vues = await copierPages(a, b, x, y), zones = zonesDe(x, vues), ids = [...vues.values()];
-    if (y) enregistrerActe(b, { id: y.id, vues: ids, zones });
+    if (y) enregistrer(b, { id: y.id, vues: ids, zones });
     const n = y?.id ?? geste(b, () => {
       const manque = !ids.length || x.vues.some((v) => manqueLieu({ ...v, zone: [0, 0, 1, 1] }).length), porteurs = new Map([u.a, u.b].map((id) => [id, dossier(a, id).mentions.find((m) => m.mention?.acte_id === acte)]));
-      const r = enregistrerActe(b, { ...pleins(Object.fromEntries(['type', 'date', 'lieu', 'texte', 'lecture', 'doutes', 'seconde_lecture', 'reference', 'url', 'reserve', 'langue', 'traduction', 'traduit_par', 'sans_transcription'].map((c) => [c, x[c]]))), vues: ids, zones, mentions: x.mentions.map(({ id: _, ...m }) => pleins(m)), ...((x.sans_localisation || manque) && { sans_localisation: x.sans_localisation ?? 'Provenance non précisée' }) });
+      const rang = (id) => x.mentions.findIndex((m) => m.id === id), lues = donneesLues(a, x).filter((d) => (d.id || d.lien) && rang(d.mention) >= 0).map((d) => pleins({ de: rang(d.mention), nature: d.nature, ...(d.lien ? { vers: rang(d.vers) } : { statut: d.statut, date: d.date, lieu: d.lieu, valeur: d.valeur, passage: d.passage, motif: d.motif }) }));
+      const r = enregistrer(b, { donnees: lues, ...pleins(Object.fromEntries(['type', 'date', 'lieu', 'texte', 'lecture', 'doutes', 'seconde_lecture', 'reference', 'url', 'reserve', 'langue', 'traduction', 'traduit_par', 'sans_transcription'].map((c) => [c, x[c]]))), vues: ids, zones, mentions: x.mentions.map(({ id: _, ...m }) => pleins(m)), ...((x.sans_localisation || manque) && { sans_localisation: x.sans_localisation ?? 'Provenance non précisée' }) }, { tolerer: true });
       const f = u.faits.find((z) => z.type === 'MARIAGE' && jour(z.date) === jour(x.date)), sources = [r.id], { confiance } = u;
       for (const id of [u.a, u.b]) { const p = porteurs.get(id), rang = x.mentions.findIndex((m) => m.id === p?.mention.id); if (rang >= 0) completer(b, { id, mentions: [{ id: r.mentions[rang], confiance: p.confiance, ...(p.note && { note: p.note }) }] }); }
       completer(b, { id: u.a, unions: [{ conjoint: u.b, confiance, sources, faits: [{ ...pleins({ type: 'MARIAGE', date: f?.date ?? x.date, lieu: f?.lieu ?? x.lieu }), confiance: f?.confiance ?? confiance, sources }] }] });

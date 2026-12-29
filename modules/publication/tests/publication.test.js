@@ -8,7 +8,9 @@ import { controlerCommit, controlerEnvoi, controlerMessage, testsDe } from '../i
 import { execFileSync } from 'node:child_process';
 import { filtrer, controler } from '../interne/filtre.js';
 import * as K from '../interne/cle.js';
-import { etatDonnee } from '../../validation/contrat.js';
+import { completer, etatDonnee } from '../../validation/contrat.js';
+import { nomsDesArbres } from '../interne/depot.js';
+import { ouvrirArbre } from '../../../commun/base.js';
 import { preparer as preparerSite } from '../../site/contrat.js';
 
 const JOUR = Date.UTC(2026, 11, 23) / 864e5, src = (n) => [{ acte: String(n) }];
@@ -103,6 +105,9 @@ test('arbre d’un acte : ses personnes partent avec un texte qui cite une perso
 test('dépôt : noms de famille, adresses et chemins privés sont signalés ; mots courants et adresses de service, non', () => {
   const d = mkdtempSync(join(tmpdir(), 'dep-')), adresse = ['anne', 'poste.fr'].join('@'), chemin = ['', 'Users', 'anne'].join('/'); writeFileSync(join(d, 'a.md'), `Pierre ROUX, un mur roux, Rouxel\n${adresse} noreply@${'x.fr'}\n${chemin}/x /home/vscode\nBlanc`);
   const l = verifierDepot({ racine: d, fichiers: ['a.md'], noms: ['Roux', 'Tavel', 'Ey', null], ignorer: ['tavel'] }); assert.deepEqual(l.map((x) => [x.ligne, x.trouve]), [[1, 'ROUX'], [2, adresse], [3, chemin]]);
+});
+test('dépôt : le nom d’un candidat, que l’utilisateur n’a pas encore validé, est cherché aussi', () => {
+  const d = mkdtempSync(join(tmpdir(), 'nom-')), a = ouvrirArbre('un', d); completer(a, { nom: 'Quaghebeur', prenoms: 'Zoé' }); a.db.close(); assert.deepEqual(nomsDesArbres(d), ['Quaghebeur']);
 });
 test('crochets de Git : le contenu de l’index, l’auteur, les fichiers personnels, le message, et chaque commit pas encore envoyé', (t) => {
   const garde = { ...process.env }; for (const c of Object.keys(process.env)) if (c.startsWith('GIT_')) delete process.env[c]; t.after(() => Object.assign(process.env, garde));

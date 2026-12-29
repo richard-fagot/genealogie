@@ -5,9 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe, enregistrerRegistre, enregistrerVue } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut, enregistrerRegistre, enregistrerVue } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import { declarer, proposer } from '../../validation/contrat.js';
 import * as A from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'act-')));
 test('L’utilisateur répond, Claude clôt ; revenir en arrière reste possible avant', () => {

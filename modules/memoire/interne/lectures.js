@@ -1,9 +1,9 @@
 import './schema.js';
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { inserer, modifier, dossierDepot } from '../../../commun/base.js';
+import { inserer, modifier, dossierDepot, transaction } from '../../../commun/base.js';
 import { geste, retenir } from '../../audit/contrat.js';
-import { plat, phonetique } from '../../../commun/noms.js';
+import { plat, phonetique, sansBarre } from '../../../commun/noms.js';
 import { lireDate } from '../../../commun/dates.js';
 import { ranger, assembler, recadrer, reduire, empreinte } from './images.js';
 import { verifierZone, englober, manqueLieu, localiser } from './localisation.js';
@@ -137,7 +137,15 @@ function indexer(a, id) {
   const { texte, lieu } = exiger(a, 'actes', id, 'Acte');
   const m = tous(a, 'SELECT nom,prenoms,metier,lieu,note FROM mentions WHERE acte_id=?', id).flatMap(Object.values);
   a.db.prepare('DELETE FROM actes_fts WHERE rowid=?').run(id);
-  a.db.prepare('INSERT INTO actes_fts(rowid,texte) VALUES(?,?)').run(id, [texte, lieu, ...m].filter(Boolean).join(' \n ').replace(/œ/g, 'oe').replace(/Œ/g, 'Oe'));
+  a.db.prepare('INSERT INTO actes_fts(rowid,texte) VALUES(?,?)').run(id, sansBarre([texte, lieu, ...m].filter(Boolean).join(' \n ').toLowerCase()));
+}
+/** Refait tout ce qui sert à chercher un nom ou un lieu, après un changement de `plat` ou `phonetique`. Rien de ce qui a été lu ne change. À appeler par le module lecture, qui ouvre la porte. @returns {number} lignes changées */
+export function reindexer(a) {
+  const PLATS = [['registres', 'commune', 'commune_plat', plat], ['actes', 'lieu', 'lieu_plat', plat], ['mentions', 'nom', 'nom_plat', plat], ['mentions', 'nom', 'nom_phon', phonetique], ['mentions', 'prenoms', 'prenoms_plat', plat], ['recherches', 'nom', 'nom_phon', phonetique], ['recherches', 'prenoms', 'prenoms_plat', plat], ['recherches', 'lieu', 'lieu_plat', plat], ['recherches', 'ou', 'ou_plat', plat]];
+  return transaction(a, () => {
+    let n = 0; for (const [t, de, vers, f] of PLATS) { const ecrire = a.db.prepare(`UPDATE ${t} SET ${vers}=? WHERE id=?`); for (const x of tous(a, `SELECT id,${de} v,${vers} w FROM ${t} WHERE ${de} IS NOT NULL`)) if (f(x.v) !== x.w) { ecrire.run(f(x.v), x.id); n++; } }
+    for (const { id } of tous(a, 'SELECT id FROM actes')) indexer(a, id); return n;
+  });
 }
 
 export async function decouperActe(a, acteId, vueId, zone) {

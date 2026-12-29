@@ -1,4 +1,5 @@
 // Contrat public du module site. Seul fichier importable par les autres modules.
+import { surveiller as aviser } from '../avis/contrat.js';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, copyFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { PROJET, listerArbres } from '../../commun/base.js';
@@ -38,8 +39,8 @@ export function generer(lot, dossier = sortie(lot.nom, 'site'), options = {}) {
 
 export const commandes = {
   ouvrir: {
-    aide: '[--port 4173] [--racine individu] [--sans-relecture] site local de tous les arbres, pour consulter et valider ; un commentaire transmis est relu, un document déposé est lu, par un Claude séparé (sauf --sans-relecture) ; Ctrl+C pour arrêter',
-    faire: async (a, o) => { const { adresse } = await servir(a, { ...(o.port && { port: +o.port }), ...(!o['sans-relecture'] && { relire: (x, arbre) => surveiller(arbre, x), televerser: (x, arbre) => lireDepots(arbre, x) }), titre: o.titre, racine: o.racine && trouverId(a, o.racine) }); return [`Site ouvert : ${adresse}`, `Arbres : ${listerArbres().join(', ')}`, 'Ctrl+C pour l\'arrêter.']; },
+    aide: '[--port 4173] [--racine individu] [--sans-relecture] [--sans-avis] site local de tous les arbres, pour consulter et valider ; un commentaire transmis est relu, un document déposé est lu, par un Claude séparé (sauf --sans-relecture), et tes décisions reçoivent un avis (sauf --sans-avis) ; Ctrl+C pour arrêter',
+    faire: async (a, o) => { const { adresse } = await servir(a, { ...(o.port && { port: +o.port }), ...(!o['sans-relecture'] && { relire: (x, arbre) => surveiller(arbre, x), televerser: (x, arbre) => lireDepots(arbre, x), ...(!o['sans-avis'] && { aviser: (x, arbre) => aviser(arbre, x) }) }), titre: o.titre, racine: o.racine && trouverId(a, o.racine) }); return [`Site ouvert : ${adresse}`, `Arbres : ${listerArbres().join(', ')}`, 'Ctrl+C pour l\'arrêter.']; },
   },
   generer: {
     aide: '[--racine individu] [--titre "…"] copie à consulter par double-clic, sans validation, dans sorties/<arbre>/site',

@@ -5,8 +5,11 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const TOUS = ['valide', 'a_valider', 'en_cours'];
 const TEXTE = 'Le 19 janvier 1850 est né Paul, fils de Jean Roux, âgé de trente ans, laboureur, et de Marie Tavel son épouse. Témoin : Luc Noir.';

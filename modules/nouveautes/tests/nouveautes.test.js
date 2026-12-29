@@ -4,11 +4,14 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../../validation/contrat.js';
 import { ajouter, clore, repondre } from '../../actions/contrat.js';
 import { inscrire, suivre } from '../../indices/contrat.js';
 import { nouveautes, relever, voir } from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 function monter() {
   const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'nouv-'))), moi = V.declarer(a, { origine: 'famille:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' });

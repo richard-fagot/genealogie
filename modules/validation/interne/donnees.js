@@ -6,6 +6,7 @@ import { geste } from '../../audit/contrat.js';
 import { racinesAilleurs } from './lignee.js';
 import { lireDate } from '../../../commun/dates.js';
 import { plat } from '../../../commun/noms.js';
+import { chercheur } from '../../../commun/passages.js';
 import { lireActe, lireMention } from '../../memoire/contrat.js';
 import { cleFait, cleUnion, cleLien, valeurFait, valeurLien, valeurIdentite, lireVerifications, marquer as poserVerif } from './verifications.js';
 import { refusees } from './affectations.js';
@@ -33,7 +34,7 @@ function sourcer(a, cible, id, sources, confiance) {
 }
 /** Même donnée, déjà validée : une nouvelle source s'y ajoute, une meilleure preuve la renforce. Rien à décider de nouveau. */
 function renforcer(a, cible, x, sources, confiance = 'possible') {
-  const c = FORCE[confiance] > FORCE[x.confiance] ? confiance : x.confiance; sourcer(a, cible, x.id, sources, c);
+  const c = FORCE[confiance] > FORCE[x.confiance] ? confiance : x.confiance; sourcer(a, cible, x.id, sources, confiance);
   if (c !== x.confiance) a.db.prepare(`UPDATE ${cible} SET confiance=? WHERE id=?`).run(c, x.id);
 }
 const suivi = (porteur, x, statut, origine) => ({ porteur, confiance: x.confiance ?? 'possible', note: x.note, statut, origine });
@@ -48,6 +49,14 @@ function vider(a, porteur, cond, ...p) {
     a.db.prepare(`DELETE FROM validations_actes WHERE cible='${t}' AND cible_id IN (SELECT id FROM ${t} WHERE ${c})`).run(porteur, ...p);
     a.db.prepare(`DELETE FROM ${t} WHERE ${c}`).run(porteur, ...p);
   }
+}
+
+/** Une déclaration se réécrit, mais un acte relié depuis à la donnée la garde : elle ne perd que sa source orale. */
+function viderDeclaration(a, porteur) {
+  const avecActe = (t) => `id IN (SELECT cible_id FROM sources WHERE cible='${t}' AND acte_id IS NOT NULL)`, tenus = LIENS.map((t) => [t, tous(a, `SELECT id FROM ${t} WHERE porteur=? AND origine='declaration' AND ${avecActe(t)}`, porteur).map((x) => x.id)]);
+  for (const [t, ids] of tenus) for (const id of ids) { a.db.prepare('DELETE FROM sources WHERE cible=? AND cible_id=? AND acte_id IS NULL').run(t, id); a.db.prepare(`UPDATE ${t} SET origine='declaration+acte' WHERE id=?`).run(id); }
+  vider(a, porteur, "origine='declaration'");
+  for (const [t, ids] of tenus) for (const id of ids) a.db.prepare(`UPDATE ${t} SET origine='declaration' WHERE id=?`).run(id);
 }
 
 function ajouterFait(a, porteur, cle, f, statut, origine, completer) {
@@ -154,6 +163,39 @@ export function completer(a, { id, nom, prenoms, sexe, ...ajout }) {
   });
 }
 
+/**
+ * Un acte cité pour une date qu'il n'écrit pas : il passe à celle qu'il donne, et sa page le dit. L'ancienne date garde ses autres sources ; sans aucune, elle est écartée. Jugée sur l'ancienne date, la donnée est à juger de nouveau.
+ * @param {{individu:string, acte:number, type:string, de:string, date:string, lieu?:string}} o de : la date affichée à tort ; date et lieu : ce que l'acte écrit
+ */
+export function deplacerSource(a, { individu: id, acte, type, de, date, lieu }) {
+  return geste(a, () => {
+    const l = tous(a, "SELECT * FROM faits WHERE individu_id=? AND type=? AND date=? AND statut<>'ecarte' AND id IN (SELECT cible_id FROM sources WHERE cible='faits' AND acte_id=?)", id, type, de, acte); if (!l.length) throw new Error(`A${acte} n’est pas cité pour cette date`);
+    for (const f of l) { a.db.prepare("DELETE FROM sources WHERE cible='faits' AND cible_id=? AND acte_id=?").run(f.id, acte); if (!tous(a, "SELECT 1 FROM sources WHERE cible='faits' AND cible_id=?", f.id).length) a.db.prepare("UPDATE faits SET statut='ecarte' WHERE id=?").run(f.id); }
+    // La même date sans lieu, d'après un acte qui le donne aussi : une seule valeur, pas deux.
+    const meme = tous(a, "SELECT * FROM faits WHERE individu_id=? AND type=? AND date=? AND statut<>'ecarte' ORDER BY id", id, type, date).find((f) => !f.lieu || plat(f.lieu) === plat(lieu)), commune = lieu?.split(/[,(]/)[0].trim();
+    if (meme && !meme.lieu && lieu) { const actes = tous(a, "SELECT acte_id n FROM sources WHERE cible='faits' AND cible_id=?", meme.id); if (actes.every(({ n }) => n && chercheur(lireActe(a, n).texte).lieu(commune).length)) { a.db.prepare('UPDATE faits SET lieu=? WHERE id=?').run(lieu, meme.id); meme.lieu = lieu; } }
+    completer(a, { id, faits: [{ type, date, lieu: meme ? meme.lieu : lieu, valeur: meme?.valeur, confiance: l[0].confiance === 'declare' ? 'probable' : l[0].confiance, sources: [acte] }] });
+  });
+}
+
+/**
+ * L'utilisateur corrige ce que l'acte dit d'une donnée de la fiche : l'acte passe à la nouvelle valeur ; l'ancienne garde ses autres sources ou, sans aucune, est écartée.
+ * @param {{acte:number, cle:string, valeur:string, date?:string, lieu?:string, texte?:string}} o cle et valeur : la donnée affichée (« fait/… »)
+ * @returns {string} sa nouvelle valeur
+ */
+export function corrigerFait(a, { acte, cle, valeur, ...neuf }) {
+  const [, qui, type] = cle.split('/'), cite = "statut<>'ecarte' AND id IN (SELECT cible_id FROM sources WHERE cible='faits' AND acte_id=?)", net = (t) => String(t ?? '').trim() || null;
+  const couples = tous(a, 'SELECT id,a,b FROM unions').filter((u) => cleUnion(u) === `union/${qui}`).map((u) => u.id), l = tous(a, `SELECT * FROM faits WHERE type=? AND ${cite}`, type, acte).filter((f) => (f.individu_id === qui || couples.includes(f.union_id)) && valeurFait(f) === valeur);
+  if (!l.length) throw Object.assign(new Error('Cette donnée a changé depuis l’affichage : recharge la page.'), { code: 'perimee' });
+  const o = { date: net(neuf.date), lieu: net(neuf.lieu), valeur: net(neuf.texte) }; if (!o.date && !o.lieu && !o.valeur) throw new Error('Une date, un lieu ou une valeur est nécessaire.'); if (valeurFait(o) === valeur) throw new Error('Rien n’a changé.');
+  return geste(a, () => {
+    for (const f of l) {
+      a.db.prepare("DELETE FROM sources WHERE cible='faits' AND cible_id=? AND acte_id=?").run(f.id, acte); if (!tous(a, "SELECT 1 FROM sources WHERE cible='faits' AND cible_id=?", f.id).length) a.db.prepare("UPDATE faits SET statut='ecarte' WHERE id=?").run(f.id);
+      ajouterFait(a, f.porteur, f.union_id ? { union_id: f.union_id } : { individu_id: f.individu_id }, { type, ...o, confiance: f.confiance === 'declare' ? 'probable' : f.confiance, sources: [acte] }, 'propose', null, true);
+    }
+    return valeurFait(o);
+  });
+}
 /** Personne déclarée par l’utilisateur : validée d'office, non prouvée. Réécrite à chaque import de même origine. */
 export function declarer(a, d) {
   return geste(a, () => {
@@ -161,7 +203,7 @@ export function declarer(a, d) {
     if (!i) { i = { id: randomUUID() }; inserer(a.db, 'individus', { id: i.id, nom: d.nom || null, prenoms: d.prenoms || null, sexe: d.sexe, statut: 'valide', origine: d.origine }); }
     // Un nom vide dans la déclaration n'efface pas un nom établi depuis.
     else a.db.prepare('UPDATE individus SET nom=coalesce(?,nom),prenoms=coalesce(?,prenoms),sexe=coalesce(?,sexe) WHERE id=?').run(d.nom || null, d.prenoms || null, d.sexe ?? null, i.id);
-    if (d.vider) vider(a, i.id, "origine='declaration'");
+    if (d.vider) viderDeclaration(a, i.id);
     ecrire(a, i.id, d, 'valide', 'declaration');
     return i.id;
   });

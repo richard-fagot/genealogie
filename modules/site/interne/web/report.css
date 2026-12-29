@@ -1,0 +1,5 @@
+.report ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
+.report li { padding: 12px 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere; } .report li p { margin: 0 0 6px; }
+.report .choix { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; } .report q { font-style: italic; }
+.report details { margin-top: 12px; } .report:focus { outline: none; }
+.etat-civil td > button.lien { display: block; }

@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
 import sharp from 'sharp';
-import { enregistrerActe, enregistrerSignature, enregistrerVue, lireActe, noterRecherche as noterSeule } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut, enregistrerSignature, enregistrerVue, lireActe, noterRecherche as noterSeule } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'gen-')));
 const base = { avis: 'Très probable.', preuves: 'Noms et dates concordent.' };
@@ -170,4 +173,13 @@ test('compléter ajoute sans effacer ni doubler, et ne valide rien', () => {
   const d = V.dossier(a, f.id); assert.deepEqual(d.faits.map((y) => [y.type, y.statut, y.sources.map((s) => s.acte)]), [['NAISSANCE', 'propose', [f.acte.id, x.id]], ['METIER', 'propose', [x.id]]]);
   assert.equal(d.mentions.length, 2); assert.equal(d.filiations.length, 1); assert.equal(d.dossier.doutes, 'à garder'); assert.equal(statut(a, f.id), 'a_valider'); assert.equal(statut(a, pere), 'en_cours');
   decider(a, f, 'rejete', 'homonyme'); assert.throws(() => V.completer(a, plus), /rejeté/); assert.throws(() => V.completer(a, { sexe: 'M' }), /nom ou un prénom/);
+});
+test('réécrire une déclaration garde les actes reliés à ses données (perte du 29/12/2026)', () => {
+  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'dec-'))), x = enregistrerActe(a, { type: 'naissance', date: '4 mai 1950', lieu: 'Gensac', texte: 'Né le trois mai mil neuf cent cinquante', lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Zoé' }] }), dit = { confiance: 'declare', sources: ['Déclaration'] };
+  const pere = V.declarer(a, { origine: 'f:2', nom: 'Roux', prenoms: 'Jean', sexe: 'M' }), dire = (date) => V.declarer(a, { origine: 'f:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F', vider: true, faits: [{ type: 'NAISSANCE', date, lieu: 'Gensac', ...dit }], parents: [{ id: pere, role: 'pere', ...dit }] });
+  const zoe = dire('3 mai 1950'), sur = { confiance: 'prouve', sources: [x.id] }, lire = () => { const d = V.dossier(a, zoe); return [...d.faits, ...d.filiations].map((f) => f.sources.map((s) => s.acte ?? s.libelle).sort()); };
+  V.completer(a, { id: zoe, faits: [{ type: 'NAISSANCE', date: '3 mai 1950', lieu: 'Gensac', ...sur }], parents: [{ id: pere, role: 'pere', ...sur }] });
+  const avant = lire(); assert.deepEqual(avant, [[x.id, 'Déclaration'], [x.id, 'Déclaration']]); dire('3 mai 1950'); assert.deepEqual(lire(), avant, 'même déclaration : rien ne bouge');
+  dire('vers 1951'); assert.deepEqual(V.dossier(a, zoe).faits.map((f) => [f.date, f.sources.map((s) => s.acte ?? s.libelle)]), [['3 mai 1950', [x.id]], ['vers 1951', ['Déclaration']]], 'ce que dit l’acte reste, la déclaration change');
+  dire('vers 1952'); assert.deepEqual(V.dossier(a, zoe).faits.map((f) => f.date), ['3 mai 1950', 'vers 1952'], 'une déclaration seule se remplace');
 });

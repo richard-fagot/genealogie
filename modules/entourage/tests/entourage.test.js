@@ -4,10 +4,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../../validation/contrat.js';
 import { commandes, entourage, omissions, pistes } from '../contrat.js';
 import { parenteDite } from '../interne/parente.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const lien = (id, role) => ({ id, role, confiance: 'probable', sources: ['souvenir'] });
 /** Zoé, racine ; ses parents Jean Roux et Anne Vidal ; un mariage dont on choisit les témoins. */

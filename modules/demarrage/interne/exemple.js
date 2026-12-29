@@ -3,7 +3,7 @@ import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROJET, ouvrirArbre } from '../../../commun/base.js';
 import { exporterGedcom, importerFamille } from '../../arbre/contrat.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrer } from '../../lecture/contrat.js';
 import { lireIndividus, proposer } from '../../validation/contrat.js';
 import { poserModeles } from './modeles.js';
 
@@ -15,7 +15,7 @@ export function creerExemple(parent = join(PROJET, 'arbres'), nom = 'exemple') {
     const f = poserModeles(a, { nom: '-', prenoms: '-' }); cpSync(join(SOURCE, 'famille.md'), f); importerFamille(a, f, { sexe: 'F' });
     const gens = lireIndividus(a).individus, qui = (m) => gens.find((i) => i.nom === m.nom && i.prenoms === m.prenoms);
     for (const { acte, fait, de, personnes } of JSON.parse(readFileSync(join(SOURCE, 'actes.json'), 'utf8'))) {
-      const x = enregistrerActe(a, acte);
+      const x = enregistrer(a, acte);
       for (const n of personnes) { const m = acte.mentions[n], i = qui(m); proposer(a, { id: i.id, nom: i.nom, avis: 'Personne inventée.', preuves: `Nommée dans l’acte A${x.id}.`, mentions: [{ id: x.mentions[n], confiance: 'prouve' }], ...(n === de && { faits: [{ ...fait, confiance: 'prouve', sources: [x.id] }] }) }); }
     }
     exporterGedcom(a); return { nom, personnes: gens.length };

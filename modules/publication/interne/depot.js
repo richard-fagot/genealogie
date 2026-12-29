@@ -2,13 +2,17 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROJET } from '../../../commun/base.js';
+import { PROJET, listerArbres, ouvrirArbre } from '../../../commun/base.js';
+import { nomsDe } from '../../../commun/noms.js';
+import { lireIndividus } from '../../validation/contrat.js';
 
 const CHEMIN = /(?:\/Users\/|\/home\/(?!vscode\b)|C:\\Users\\)[\w.-]+/g, MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, TEXTE = /\.(js|md|json|css|html|svg|txt|yml|yaml)$|(^|\/)[^.]+$|(^|\/)\.\w+$/;
 /** Adresses sans personne derrière : exemples, robots, services d'archives. */
 const NEUTRE = /noreply|@example\.|@exemple\.|^(archives|archives62|kancelaria)@/i;
 const echapper = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Tous les noms des arbres de cette machine : un candidat, ou quelqu'un que l'utilisateur a écarté, a droit à la même discrétion qu'une personne validée. */
+export const nomsDesArbres = (parent) => listerArbres(parent).filter((n) => n !== 'exemple').flatMap((n) => { const a = ouvrirArbre(n, parent, { ecriture: false }); try { return lireIndividus(a, ['valide', 'a_valider', 'en_cours', 'rejete']).individus.flatMap(nomsDe); } finally { a.db.close(); } });
 /** Fichiers suivis par Git, et ceux qu'un « git add » prendrait. */
 export const fichiersDuDepot = (racine = PROJET) => execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: racine, encoding: 'utf8', maxBuffer: 1e8 }).split('\0').filter((f) => f && existsSync(join(racine, f)));
 

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
 import { sauvegarder } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import { declarer } from '../../validation/contrat.js';
 import { indexer, sosa } from '../../arbre/contrat.js';
 import { ouvrirReunion, ajouterArbre, proposerDoublons, traiterDecisions, annuler, reexaminer, reunir } from '../contrat.js';
@@ -25,6 +26,10 @@ const decider = (r, mot, filtre = () => true) => { for (const f of readdirSync(j
 const photo = (r) => { const l = reunir(r); return JSON.stringify([l.individus, l.unions, l.filiations, [...l.actes], l.alias]); };
 const reunis = (r) => r.db.prepare("SELECT id,a,b FROM equivalences WHERE statut='valide'").all();
 
+test('un doublon se propose du latin au français, jamais entre un homme et une femme', async () => {
+  const d = racine(), a = ouvrirArbre('un', d), b = ouvrirArbre('deux', d); pers(a, 'j', 'Jacobus', 'Verbrughe', 'M', '3 mai 1750'); pers(b, 'j', 'Jacques', 'Verbruge', 'M', '3 mai 1750'); pers(a, 'f', 'Joanna', 'Roux', null, '7 juin 1760'); pers(b, 'f', 'Joannes', 'Roux', null, '7 juin 1760'); a.db.close(); b.db.close();
+  const r = ouvrirReunion(join(d, 'fusion')); for (const n of ['un', 'deux']) await ajouterArbre(r, n, { parent: d }); assert.equal(proposerDoublons(r).proposees, 1);
+});
 test('deux arbres réunis, numérotés, puis séparés sans différence', async () => {
   const d = racine(), { A, B, a, b } = jeu(d), r = ouvrirReunion(join(d, 'fusion')); a.db.close(); b.db.close();
   await ajouterArbre(r, 'un', { parent: d, responsable: 'Rémi' }); await ajouterArbre(r, 'deux', { parent: d });
@@ -79,7 +84,7 @@ test('rejet retenu ; décision sur des données périmées non appliquée', asyn
   const x = traiterDecisions(r); assert.equal(x.valide.length, 0); assert.match(x.anomalies[0], /modifiées/);
 });
 test('même acte dans deux arbres : proposé malgré des prénoms différents', async () => {
-  const { enregistrerRegistre, enregistrerVue, enregistrerActe } = await import('../../memoire/contrat.js'), { proposer } = await import('../../validation/contrat.js');
+  const { enregistrerRegistre, enregistrerVue, ...M } = await import('../../memoire/contrat.js'), enregistrerActe = sansPorte(M.enregistrerActe), { proposer } = await import('../../validation/contrat.js');
   const d = racine(), r = ouvrirReunion(join(d, 'f'));
   for (const [n, prenoms] of [['un', 'Pierre'], ['deux', 'Auguste']]) {
     const a = ouvrirArbre(n, d), v = await enregistrerVue(a, { registre: enregistrerRegistre(a, { site: 'AD59', commune: 'Flers', cote: '3 E 1' }), numero: 7 });

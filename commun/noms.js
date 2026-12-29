@@ -1,8 +1,11 @@
 // Normalisation des noms : sans accents, et clé phonétique française pour les variantes d'orthographe.
 
+const BARRE = { œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
+/** Lettres qu'Unicode ne décompose pas, dans un texte en minuscules : « michał » → « michal ». */
+export const sansBarre = (t) => t.replace(/[œæßłøđðþı]/g, (c) => BARRE[c]);
 /** « Lefèvre-Dœuf » → « lefevre doeuf » */
 export function plat(s) {
-  return String(s ?? '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss')
+  return sansBarre(String(s ?? '').toLowerCase())
     .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 

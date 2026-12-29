@@ -4,7 +4,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe, enregistrerReperes, enregistrerVue, lireReperes, situer } from '../contrat.js';
+import { enregistrerActe as poserBrut, enregistrerReperes, enregistrerVue, lireReperes, situer } from '../contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 test('un passage se place par sa ligne, et se coupe en fin de ligne', () => {
   const t = 'aaaaaaaaaa bbbbbbbbb cccccccccc', blocs = [{ vue: 1, zone: [10, 20, 50, 30], lignes: ['aaaa', 'bbbb', ['cccc', 0, 50]] }];

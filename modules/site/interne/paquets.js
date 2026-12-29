@@ -63,11 +63,11 @@ export function preparer(entier, o = {}) {
 
   const src = ({ sources: l }) => l.filter((s, n) => s.acte || l.findIndex((t) => !t.acte && t.libelle === s.libelle) === n).map((s) => s.acte ? { acte: s.acte, ...(s.verif && { verif: s.verif }) } : { libelle: s.libelle });
   /** Ce que la fiche retient. Doutes et justifications restent en local, dans le carnet. */
-  const marques = (sujet, f) => ({ ...(sujet && { sujet }), ...(f.retenu === false && { autre: true }) });
-  const fait = (f, qui) => { const d = f.date && lireDate(f.date); return { type: titre(f.type), date: afficherDate(f.date), lieu: f.lieu, valeur: f.valeur, note: f.note, preuve: etatDonnee(f.sources), sources: src(f), ...marques(qui && sujetDe(qui, f), f), ...(f.periode && { periode: f.periode.texte, min: fini(f.periode.min), max: fini(f.periode.max) }), ...(d && { min: fini(d.min), max: fini(d.max), approx: d.type !== 'simple' }) }; };
-  const ref = (id, f) => ({ id, nom: nomComplet(index.get(id)), nature: f.nature, preuve: etatDonnee(f.sources), sources: src(f), ...marques(sujetDe(null, f), f) });
+  const marques = (sujet) => ({ ...(sujet && { sujet }) });
+  const fait = (f, qui) => { const d = f.date && lireDate(f.date); return { type: titre(f.type), date: afficherDate(f.date), lieu: f.lieu, valeur: f.valeur, note: f.note, preuve: etatDonnee(f.sources), sources: src(f), ...marques(qui && sujetDe(qui, f)), ...(f.doute && { incertaine: true }), ...(f.periode && { periode: f.periode.texte, min: fini(f.periode.min), max: fini(f.periode.max) }), ...(d && { min: fini(d.min), max: fini(d.max), approx: d.type !== 'simple' }) }; };
+  const ref = (id, f) => ({ id, nom: nomComplet(index.get(id)), nature: f.nature, preuve: etatDonnee(f.sources), sources: src(f), ...marques(sujetDe(null, f)) });
   const S = sujets(lot);
-  const conjoints = (id) => unionsDe.get(id).map((u) => { const c = u.a === id ? u.b : u.a; return { ...(c ? ref(c, u) : { nom: 'conjoint inconnu', sources: src(u), ...marques(sujetDe(null, u), u) }), preuve: etatCouple(u), faits: u.faits.map((f) => fait(f, u)) }; }).sort((x, y) => debutDe(x) - debutDe(y));
+  const conjoints = (id) => unionsDe.get(id).map((u) => { const c = u.a === id ? u.b : u.a; return { ...(c ? ref(c, u) : { nom: 'conjoint inconnu', sources: src(u), ...marques(sujetDe(null, u)) }), preuve: etatCouple(u), faits: u.faits.map((f) => fait(f, u)) }; }).sort((x, y) => debutDe(x) - debutDe(y));
   const debutDe = (u) => Math.min(...u.faits.map((f) => f.min ?? f.max ?? Infinity), Infinity);
   /** Un enfant : sa naissance suffit à le situer, le reste est sur sa fiche. */
   const enfant = (f) => { const e = index.get(f.enfant), n = evt(e, 'NAISSANCE', 'BAPTEME'); return { ...ref(f.enfant, f), ...(n && !e.masque && { ne: { ...fait(n), sources: undefined, note: undefined, preuve: undefined } }) }; };
@@ -78,7 +78,8 @@ export function preparer(entier, o = {}) {
     const actes = [...new Set([...nes, ...i.faits, ...unions, ...unions.flatMap((u) => u.faits), ...parents, ...enfants].flatMap((x) => x.sources.map((s) => s.acte)).concat((i.mentions ?? []).map((m) => m.acte)).filter((x) => lot.actes.has(x)))];
     if (!i.masque) ranger('fiches', i.id, {
       id: i.id, nom: nomComplet(i), etatCivil: [i.nom, i.prenoms], identite: ['nom', 'prenoms'].map((c) => { const l = i.identite?.[c] ?? [], ecrit = [...new Set(l.map((s) => s.ecrit).filter(Boolean))]; return { sources: src({ sources: l }), preuve: etatDonnee(l), sujet: `${i.id}/${c}`, ...(ecrit.length && { note: `Écrit ${ecrit.map((t) => `« ${t} »`).join(', ')} dans les actes.` }) }; }), sexe: i.sexe, statut: etat(i), signale: i.signale,
-      faits: reunir(i.faits).map((f) => fait(f, i.id)), parents: parents.map((f) => ({ ...ref(f.parent, f), role: f.role })), enfants: enfants.map(enfant).sort((x, y) => (x.ne?.min ?? Infinity) - (y.ne?.min ?? Infinity)),
+      // Une seule date par événement : les autres valeurs et les doutes sont dans l'encart de la donnée, en local.
+      faits: reunir(i.faits.filter((f) => f.retenu !== false)).map((f) => fait(f, i.id)), parents: parents.map((f) => ({ ...ref(f.parent, f), role: f.role })), enfants: enfants.map(enfant).sort((x, y) => (x.ne?.min ?? Infinity) - (y.ne?.min ?? Infinity)),
       unions: conjoints(i.id),
       signatures: (i.mentions ?? []).flatMap((m) => lot.actes.has(m.acte) ? signatures(lot.actes.get(m.acte), (s) => s.mention_id === m.id && m.id != null) : []),
       neSigne: (i.mentions ?? []).find((m) => m.neSigne && lot.actes.has(m.acte))?.acte ?? null,

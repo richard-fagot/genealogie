@@ -4,9 +4,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
-import { enregistrerActe } from '../../memoire/contrat.js';
+import { enregistrerActe as poserBrut } from '../../memoire/contrat.js';
+import { sansPorte } from '../../../commun/tests/porte.js';
 import * as V from '../../validation/contrat.js';
 import * as A from '../contrat.js';
+
+const enregistrerActe = sansPorte(poserBrut);
 
 const JOUR = Math.floor(Date.UTC(2026, 11, 25) / 864e5), neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'ava-')));
 const personne = (a, prenoms, plus = {}) => V.proposer(a, { nom: 'Roux', prenoms, sexe: 'M', avis: 'Sûr.', preuves: 'Acte.', ...plus }).id;

@@ -4,7 +4,10 @@ import { lireDate } from '../../../commun/dates.js';
 import { plat } from '../../../commun/noms.js';
 import { geste } from '../../audit/contrat.js';
 import { charger, controler } from '../../arbre/contrat.js';
-import { actesDeVue, enregistrerActe, enregistrerRegistre, enregistrerReperes, enregistrerSignature, enregistrerVue, garderRelecture, lireActe, lireReperes, manqueLieu, vuesAvecImage } from '../../memoire/contrat.js';
+import { actesDeVue, enregistrerRegistre, enregistrerReperes, enregistrerSignature, enregistrerVue, garderRelecture, lireActe, lireReperes, manqueLieu, vuesAvecImage } from '../../memoire/contrat.js';
+import { enregistrer } from '../../lecture/contrat.js';
+import { reponsesDe } from './lecture.js';
+import { mentionDe, pleins, role } from './roles.js';
 import { omissions } from '../../entourage/contrat.js';
 import { ELEMENTS, completer, donnerAvis, dossier, ecrireFicheIndividu, genre, nomComplet, noterRecherche, trouverId } from '../../validation/contrat.js';
 import { alleger, exiger, noter, vueConnue } from './depots.js';
@@ -12,12 +15,7 @@ import { connaitre } from './dossier.js';
 import { epouxDe, estMariage, partager, racinesAilleurs } from './partage.js';
 
 const FORCE = { possible: 1, probable: 2, prouve: 3 }, TOUS = ['valide', 'a_valider', 'en_cours'];
-const ROLES = ['enfant', 'pere', 'mere', 'epoux', 'epouse', 'pere_epoux', 'mere_epoux', 'pere_epouse', 'mere_epouse', 'defunt', 'defunte', 'conjoint', 'temoin', 'declarant', 'declarante'];
-/** « Père de l’époux » → pere_epoux : les autres modules reconnaissent ces codes. */
-const role = (r) => { const c = plat(r).replace(/ de l /, ' ').replace(/ /g, '_'); return ROLES.includes(c) ? c : r.trim().replace(/^é(?=pou)/i, 'e').replace(/^d[ée](?=funt)/i, 'de').replace(/^conjoint(e?) précédent/i, 'conjoint$1 precedent'); };
 const SUJET = { naissance: /^enfant/, bapteme: /^enfant/, mariage: /^epou/, mariage_religieux: /^epou/, deces: /^defunt/, sepulture: /^defunt/ };
-const pleins = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
-const mentionDe = ({ role: r, nom, prenoms, sexe, age, metier, lieu, note }) => pleins({ role: role(r), nom, prenoms, sexe, age, metier, lieu, note });
 const faible = (...l) => l.reduce((x, y) => FORCE[y] < FORCE[x] ? y : x, 'prouve');
 const alertes = (a) => controler(charger(a, TOUS));
 
@@ -50,12 +48,12 @@ async function poserVues(a, d, { provenance: p = {} }) {
 function poserActe(a, d, r, vues) {
   const zones = Object.fromEntries(r.acte.zones.map((z) => [vues[z.page - 1].id, z.zone])), ids = Object.keys(zones).map(Number), { zones: _, ...lu } = r.acte, champs = pleins({ ...lu, ...(lu.traduction && { traduit_par: 'Claude' }) });
   if (champs.langue === 'français') { delete champs.langue; delete champs.traduction; delete champs.traduit_par; }
-  const ecrire = (o) => { const n = r.personnes.filter((p) => !p.mention), x = enregistrerActe(a, { ...o, vues: ids, zones, mentions: n.map(mentionDe) }); return new Map(n.map((p, i) => [p.n, x.mentions[i]])); };
+  const ecrire = (o) => { const n = r.personnes.filter((p) => !p.mention), x = enregistrer(a, { ...o, vues: ids, zones, mentions: n.map(mentionDe) }); return new Map(n.map((p, i) => [p.n, x.mentions[i]])); };
   let id = d.acte_vise ?? r.acte_connu ?? null; if (id && !lireActe(a, id)) throw new Error(`Claude cite un acte inconnu : A${id}`);
   if (!id) {
     const manque = ids.some((v) => { const x = vues.find((y) => y.id === v); return manqueLieu({ ...x.lieu, zone: [0, 0, 1, 1] }).length; });
     const seul = r.personnes.map((p) => ({ ...p, mention: undefined }));
-    try { const x = enregistrerActe(a, { ...champs, vues: ids, zones, mentions: seul.map(mentionDe), ...(manque && { sans_localisation: d.provenance ? `Provenance donnée par l’utilisateur : ${d.provenance}` : `Déposé par l’utilisateur, ${vues[0].lieu?.cote ? 'numéro de vue inconnu' : 'provenance non précisée'}` }) }); return { id: x.id, mentions: new Map(seul.map((p, i) => [p.n, x.mentions[i]])), nouveau: true, exploite: false }; }
+    try { const x = enregistrer(a, { ...champs, ...reponsesDe(r), vues: ids, zones, mentions: seul.map(mentionDe), ...(manque && { sans_localisation: d.provenance ? `Provenance donnée par l’utilisateur : ${d.provenance}` : `Déposé par l’utilisateur, ${vues[0].lieu?.cote ? 'numéro de vue inconnu' : 'provenance non précisée'}` }) }, { famille: true, tolerer: true }); return { manques: x.manques, id: x.id, mentions: new Map(seul.map((p, i) => [p.n, x.mentions[i]])), nouveau: true, exploite: false }; }
     catch (e) { id = +(e.message.match(/^Acte déjà relevé : A(\d+)/)?.[1] ?? 0); if (!id) throw e; r.personnes = r.personnes.map((p) => ({ ...p, mention: lireActe(a, id).mentions.find((m) => plat(m.nom) === plat(p.nom) && plat(m.prenoms) === plat(p.prenoms))?.id })); }
   }
   const { x, exploite } = connaitre(a, id), siennes = new Set(x.mentions.map((m) => m.id)); for (const p of r.personnes) if (p.mention && !siennes.has(p.mention)) throw new Error(`La mention ${p.mention} n’est pas de A${id}`);
@@ -63,7 +61,7 @@ function poserActe(a, d, r, vues) {
   garderRelecture(a, id, champs.texte);
   const vides = Object.fromEntries(Object.entries(champs).filter(([c]) => c !== 'doutes' && c !== 'type' && (x[c] == null || x[c] === ''))); if (x.texte?.trim()) { delete vides.lecture; delete vides.sans_transcription; if (!vides.traduction) delete vides.langue; } else if (champs.lecture) vides.lecture = champs.lecture;
   const o = { id, ...vides, ...(champs.doutes && !x.doutes?.includes(champs.doutes) && { doutes: [x.doutes, champs.doutes].filter(Boolean).join('\n') }) }, connues = new Map(r.personnes.filter((p) => p.mention).map((p) => [p.n, p.mention]));
-  if (exploite) { enregistrerActe(a, { ...o, vues: ids, zones }); return { id, mentions: connues, nouveau: false, exploite }; }
+  if (exploite) { enregistrer(a, { ...o, vues: ids, zones }); return { id, mentions: connues, nouveau: false, exploite }; }
   return { id, mentions: new Map([...connues, ...ecrire(o)]), nouveau: false, exploite };
 }
 
@@ -111,7 +109,7 @@ export async function appliquer(a, n, r, mesure = {}) {
   const avant = new Set(alertes(a).map((x) => x.message)), ailleurs = await racinesAilleurs(a);
   const { acte, mentions, touches, nouveau } = geste(a, () => {
     if (exiger(a, n).etat !== 'attente') throw new Error('Ce dépôt a été retiré ou déjà lu');
-    const x = poserActe(a, d, r, vues), p = poserPersonnes(a, x.id, x.mentions, x.exploite ? { personnes: epouxOublies(a, x.id, r) } : r, ailleurs); suite.push(...p.suite);
+    const x = poserActe(a, d, r, vues), p = poserPersonnes(a, x.id, x.mentions, x.exploite ? { personnes: epouxOublies(a, x.id, r) } : r, ailleurs); suite.push(...p.suite); if (x.manques?.length) suite.push(`A${x.id}, sans réponse après deux renvois : ${x.manques.join(' ; ')}.`);
     const neuves = alertes(a).filter((y) => !avant.has(y.message) && y.individus?.some((i) => p.touches.has(i))).map((y) => `À vérifier : ${y.message}.`); suite.push(...neuves);
     // Son avis reste avec l'acte, dans les commentaires : la fiche de la personne n'en dit rien.
     donnerAvis(a, x.id, [r.avis.trim(), p.creees.length && `Ajouté${p.creees.length > 1 ? 's' : ''} comme candidat${p.creees.length > 1 ? 's' : ''} : ${p.creees.join(', ')}.`, x.exploite && 'La transcription de l’acte n’a pas changé.', ...neuves].filter(Boolean).join('\n'));
@@ -140,10 +138,10 @@ export async function appliquerReste(a, n, r, mesure = {}) {
   const d = exiger(a, n), suite = [...d.suite, ...(r.suite ?? [])], faits = [];
   for (const x of r.actes) if (!x.zones.length || x.zones.some((z) => !d.vues[z.page - 1])) throw new Error('Claude cite une page qui n’existe pas');
   geste(a, () => {
-    for (const { zones, personnes, ...lu } of r.actes) {
+    for (const { zones, personnes, donnees, absentes, ...lu } of r.actes) {
       const z = Object.fromEntries(zones.map((y) => [d.vues[y.page - 1].id, y.zone])), o = pleins({ ...lu, ...(lu.traduction && { traduit_par: 'Claude' }) }); if (o.langue === 'français') { delete o.langue; delete o.traduction; delete o.traduit_par; }
       const lieu = lireActe(a, d.acte_id).sans_localisation;
-      try { faits.push(enregistrerActe(a, { ...o, vues: Object.keys(z).map(Number), zones: z, mentions: personnes.map(mentionDe), ...(lieu && { sans_localisation: lieu }) }).id); }
+      try { const x = enregistrer(a, { ...o, ...reponsesDe({ ...lu, personnes, donnees, absentes }), vues: Object.keys(z).map(Number), zones: z, mentions: personnes.map(mentionDe), ...(lieu && { sans_localisation: lieu }) }, { tolerer: true }); faits.push(x.id); if (x.manques.length) suite.push(`A${x.id}, sans réponse après deux renvois : ${x.manques.join(' ; ')}.`); }
       catch (e) { const deja = +(e.message.match(/^Acte déjà relevé : A(\d+)/)?.[1] ?? 0); if (!deja) throw e; garderRelecture(a, deja, o.texte); }
     }
     noter(a, n, { reste: 0, erreur: null, ...(suite.length && { suite: JSON.stringify(suite) }), tokens: d.tokens + (mesure.tokens ?? 0), secondes: d.secondes + (mesure.secondes ?? 0) });

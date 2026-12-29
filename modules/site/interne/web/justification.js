@@ -26,8 +26,8 @@
     const x = carnet.arbitrages[sujet] ?? { fil: [] }, cle = `${id} ${sujet}`, valeur = x.valeurs?.find((v) => v.retenu)?.texte ?? texte ?? '', nom = valeur.startsWith(`${titre} : `) ? valeur : `${titre} : ${valeur}`;
     const [bulle, l] = ETATS[x.doute ? 'doute' : x.fil.length || x.par || x.valeurs?.length > 1 ? 'renseigne' : 'neutre'];
     const bouton = h('button', { type: 'button', class: 'justif-icone', title: bulle, 'aria-label': `${nom}, ${bulle.toLowerCase()}`, 'aria-haspopup': 'dialog', 'aria-expanded': String(ouvert === cle), onclick: () => { if (ouvert === cle) return fermer(true); vues.set(cle, [moi, ...vues.get(cle).filter((v) => v !== moi)]); ouvrir(cle); } }, dessin(16, l));
-    const moi = { bouton, x, nom, id, sujet, date, lieu, lieuSepare: !!carnet.arbitrages[`${sujet}/lieu`] }; vues.set(cle, [...(vues.get(cle) ?? []), moi]);
-    return [bouton, x.doute ? h('span', { class: 'justif-mention' }, 'En doute') : null];
+    const moi = { bouton, x, nom, id, sujet, conseils: carnet.conseils, date, lieu, lieuSepare: !!carnet.arbitrages[`${sujet}/lieu`] }; vues.set(cle, [...(vues.get(cle) ?? []), moi]);
+    return [bouton, x.doute ? h('span', { class: 'justif-mention' }, 'En doute') : null, carnet.conseils ? window.GEN.local.conseil.marque(carnet.conseils.donnees, sujet) : null];
   }
 
   const brouillon = () => brouillons.get(ouvert) ?? { mode: 'ajout' }, changer = (o) => brouillons.set(ouvert, { ...brouillon(), ...o });
@@ -49,21 +49,21 @@
     finally { envois.delete(cle); }
     if (ouvert === cle) { encart?.removeAttribute('aria-busy'); encart?.focus({ preventScroll: true }); }
   }
-  const enregistrer = (v, b) => { if (!complet(v, b)) return; const texte = b.texte.trim(); envoyer(b.mode === 'doute' ? { geste: 'douter', texte } : b.mode === 'valeur' ? { geste: 'saisir', texte, valeur: b.valeur, date: b.date, lieu: v.lieuSepare ? v.lieu : b.lieu } : { geste: 'justifier', texte }, true); };
+  const enregistrer = (v, b, doute = false) => { if (!complet(v, b)) return; const texte = b.texte.trim(); envoyer(b.mode === 'doute' ? { geste: 'douter', texte } : b.mode === 'valeur' ? { geste: 'saisir', texte, valeur: b.valeur, date: b.date, lieu: v.lieuSepare ? v.lieu : b.lieu } : b.mode === 'retenir' ? { geste: 'choisir', valeur: b.cible, texte, doute } : b.mode === 'lever' ? { geste: 'annuler', nature: 'doute', texte } : { geste: 'justifier', texte }, true); };
 
   function dessiner() {
     const v = vue(); if (!v) return fermer();
     const { x } = v, b = brouillon(), unique = !!x.valeurs, autres = (x.valeurs ?? []).filter((y) => !y.retenu), foyer = encart?.contains(document.activeElement) && document.activeElement.name;
     const bouton = (t, faire, classe) => h('button', { type: 'button', class: classe, onclick: faire }, t);
-    const passer = (mode) => { changer({ mode, erreur: null, ...(mode === 'valeur' && { date: b.date ?? v.date ?? '', lieu: b.lieu ?? v.lieu ?? '' }) }); dessiner(); encart.querySelector(mode === 'valeur' ? 'input' : 'textarea').focus({ preventScroll: true }); };
-    const invite = { ajout: 'Ajouter une justification…', doute: 'Pourquoi ce doute ?', valeur: 'Pourquoi cette valeur ?' }[b.mode], valider = bouton({ ajout: 'Enregistrer', doute: 'Mettre le doute', valeur: 'Retenir cette valeur' }[b.mode], () => enregistrer(v, brouillon()), 'plein'), boutons = h('div', { class: 'justif-boutons' }, b.mode === 'ajout' ? null : bouton('Renoncer', () => passer('ajout')), valider);
+    const passer = (mode, plus) => { changer({ mode, ...plus, erreur: null, ...(mode === 'valeur' && { date: b.date ?? v.date ?? '', lieu: b.lieu ?? v.lieu ?? '' }) }); dessiner(); encart.querySelector(mode === 'valeur' ? 'input' : 'textarea').focus({ preventScroll: true }); };
+    const invite = { ajout: 'Ajouter une justification…', doute: 'Pourquoi ce doute ?', valeur: 'Pourquoi cette valeur ?', retenir: `Pourquoi retenir ${b.nomCible} ?`, lever: 'Pourquoi ce choix est sûr' }[b.mode], valider = bouton({ ajout: 'Enregistrer', doute: 'Mettre le doute', valeur: 'Retenir cette valeur', retenir: 'Retenir, sans doute', lever: 'Lever le doute, garder cette note' }[b.mode], () => enregistrer(v, brouillon()), 'plein'), boutons = h('div', { class: 'justif-boutons' }, b.mode === 'ajout' ? null : bouton('Renoncer', () => passer('ajout', { texte: '' })), valider, b.mode === 'retenir' ? bouton('Retenir, avec un doute', () => enregistrer(v, brouillon(), true)) : null);
     const suivre = () => { const c = complet(v, brouillon()); valider.hidden = !c; boutons.hidden = b.mode === 'ajout' && !c; }, saisie = (nom) => ({ name: nom, maxlength: 1000, oninput: (e) => { changer({ [nom]: e.target.value }); suivre(); } });
     const phrase = h('textarea', { ...saisie('texte'), rows: 2, 'aria-label': invite, placeholder: invite }); phrase.value = b.texte ?? '';
     const partie = (titre, l) => l.length ? h('section', {}, h('h4', {}, titre), l) : null;
     const corps = [
       x.doute ? h('p', { class: 'justif-doute' }, h('b', {}, 'En doute.'), ` ${x.doute}`) : null,
       partie('Justifications', x.fil.map((e) => h('article', { class: e.caduque ? 'caduque' : null }, h('header', {}, h('b', {}, QUI[e.auteur]), ` ${jour(e.le)}`, NATURE[e.nature] || e.caduque ? h('i', {}, [NATURE[e.nature], e.caduque && (NATURE[e.nature] ? 'caduque' : 'Caduque')].filter(Boolean).join(', ')) : null), e.texte ? h('p', {}, e.texte) : null))),
-      partie('Autres valeurs', autres.map((y) => h('div', { class: 'justif-valeur' }, h('span', {}, y.texte, y.source ? h('small', {}, signer(y.source)) : null), bouton('Retenir', () => envoyer({ geste: 'choisir', valeur: y.valeur }))))),
+      partie('Autres valeurs', autres.map((y) => h('div', { class: 'justif-valeur' }, h('span', {}, y.texte, y.source ? h('small', {}, signer(y.source)) : null), bouton('Retenir', () => passer('retenir', { cible: y.valeur, nomCible: y.texte }))))),
     ].filter(Boolean);
     const neuf = h('div', { class: 'justif-encart', role: 'dialog', 'aria-label': v.nom, 'aria-busy': envois.has(ouvert) ? 'true' : null, tabindex: -1 },
       h('div', { class: 'justif-tete' }, h('div', {}, h('h3', {}, v.nom), unique ? h('p', {}, x.par ? `Choix de ${MOI === 'Toi' && x.par !== 'Claude' ? 'toi' : QUI[x.par]}` : x.regle) : null),
@@ -72,7 +72,7 @@
       h('div', { class: 'justif-pied' }, b.erreur ? h('p', { class: 'justif-erreur', role: 'alert' }, h('b', {}, 'Non enregistré.'), ` ${b.erreur}`) : null,
         b.mode === 'valeur' ? champsDe(v).map(([c, t]) => { const n = h('input', { ...saisie(c), type: 'text', 'aria-label': t, placeholder: t }); n.value = b[c] ?? ''; return n; }) : null, phrase, boutons,
         h('div', { class: 'justif-actions' }, unique && b.mode !== 'valeur' ? bouton('Saisir une autre valeur', () => passer('valeur')) : null, !x.doute && b.mode !== 'doute' ? bouton('Mettre un doute', () => passer('doute')) : null,
-          x.doute ? bouton('Lever mon doute', () => envoyer({ geste: 'annuler', nature: 'doute' })) : null, x.par === 'Utilisateur' ? bouton('Annuler mon choix', () => envoyer({ geste: 'annuler', nature: 'choix' })) : null)));
+          x.doute && b.mode !== 'lever' ? bouton('Lever mon doute', () => passer('lever', { texte: x.doute })) : null, x.par === 'Utilisateur' ? bouton('Annuler mon choix', () => envoyer({ geste: 'annuler', nature: 'choix' })) : null, v.conseils ? bouton('Demander un avis', () => { fermer(); v.conseils.demander(v.sujet); }) : null)));
     for (const y of [...vues.values()].flat()) y.bouton.setAttribute('aria-expanded', String(y === v));
     suivre(); encart?.remove(); encart = neuf; document.body.append(encart); placer(); if (foyer) encart.querySelector(`[name=${foyer}]`)?.focus({ preventScroll: true });
   }

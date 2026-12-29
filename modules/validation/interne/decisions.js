@@ -143,3 +143,9 @@ export const decisionsDe = (a, id) => tous(a, 'SELECT d.decision,d.commentaire,d
 
 /** Remarques « À revoir » en attente, avec le nom de la personne. */
 export const aRevoir = (a) => D.remarques(a).map((x) => ({ ...x, nom: F.nomComplet(D.individu(a, x.id)) }));
+/** Rattache une personne citée à une fiche, ou à aucune. Seul l'utilisateur l'appelle : l'identité est sûre. */
+export function affecter(a, mention, id) {
+  if (id && D.individu(a, id).statut === 'rejete') throw new Error('Cette personne a été rejetée de l’arbre.');
+  // Pas « detacher » : il rouvrirait la fiche de l'ancienne personne comme une contradiction, alors que l'utilisateur vient de trancher.
+  return geste(a, () => { const deja = un(a, "SELECT id,individu_id i FROM rattachements WHERE mention_id=? AND statut<>'ecarte'", mention); if (deja && deja.i !== id) a.db.prepare("UPDATE rattachements SET statut='ecarte',motif=? WHERE id=?").run(id ? 'L’utilisateur a choisi une autre personne' : 'L’utilisateur ne l’attribue à personne', deja.id); if (id && deja?.i !== id) D.completer(a, { id, mentions: [{ id: mention, confiance: 'prouve' }] }); });
+}

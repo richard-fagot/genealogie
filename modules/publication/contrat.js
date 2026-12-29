@@ -2,13 +2,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROJET, lireReglages as reglagesLocaux, listerArbres, ouvrirArbre } from '../../commun/base.js';
+import { PROJET, lireReglages as reglagesLocaux } from '../../commun/base.js';
 import { lireLot, preparer as preparerSite, sortie } from '../site/contrat.js';
-import { lireIndividus, trouverId } from '../validation/contrat.js';
-import { nomsDe } from '../../commun/noms.js';
+import { trouverId } from '../validation/contrat.js';
 import { TUILES } from '../carte/contrat.js';
 import { filtrer, controler, lireReglages } from './interne/filtre.js';
-import { verifierDepot } from './interne/depot.js';
+import { nomsDesArbres, verifierDepot } from './interne/depot.js';
 import { controlerCommit, controlerEnvoi, controlerMessage, essayer, lireMessage, testsDe } from './interne/controles.js';
 import * as K from './interne/cle.js';
 
@@ -62,7 +61,6 @@ export const resumer = (r) => [`${r.dossier}`,
   `${r.modifies} fichier(s) à envoyer sur ${r.fichiers}. Rien n'est en ligne : l'envoi est ton action.`, r.neuf && 'Mot de passe créé. Pour le voir, dans ton propre terminal : ./gen publication mot-de-passe'];
 
 /** Noms de famille des arbres de cette machine, tous statuts compris. */
-const nomsDesArbres = () => listerArbres().filter((n) => n !== 'exemple').flatMap((n) => { const a = ouvrirArbre(n, undefined, { ecriture: false }); try { return lireIndividus(a).individus.flatMap(nomsDe); } finally { a.db.close(); } });
 const regles = () => ({ racine: PROJET, noms: nomsDesArbres(), ignorer: reglagesLocaux().verification_ignorer });
 /** Une erreur, pas un message : c'est elle qui arrête Git. */
 function refuser(l) {
