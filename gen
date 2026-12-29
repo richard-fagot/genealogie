@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// Commande unique : ./gen [--arbre nom] <module> <action> [arguments]
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { PROJET, ouvrirArbre } from './commun/base.js';
+
+const MAX = 12;
+const args = process.argv.slice(2), options = {}, libres = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i].startsWith('--')) { const suivant = args[i + 1]; options[args[i].slice(2)] = suivant === undefined || suivant.startsWith('--') ? true : args[++i]; }
+  else libres.push(args[i]);
+}
+const nomArbre = options.arbre; delete options.arbre;
+const dossierModules = join(PROJET, 'modules');
+const modules = readdirSync(dossierModules).filter((m) => existsSync(join(dossierModules, m, 'contrat.js')));
+const charger = async (m) => (await import(join(dossierModules, m, 'contrat.js'))).commandes ?? {};
+
+try {
+  // « ./gen demarrer » : le seul raccourci, pour qui ne connaît encore aucun module.
+  if (libres[0] === 'demarrer') libres.splice(0, 1, 'demarrage', 'commencer');
+  const [module, action, ...reste] = libres;
+  if (!modules.includes(module)) { console.log(`Modules : ${modules.join(', ')}. Détail : ./gen <module>. Premier lancement : ./gen demarrer`); process.exit(module ? 1 : 0); }
+  const commandes = await charger(module), c = commandes[action];
+  if (!c) { console.log(Object.entries(commandes).map(([n, x]) => `${n} ${x.aide}`).join('\n')); process.exit(action ? 1 : 0); }
+  let objet = options;
+  if (c.json) objet = JSON.parse(readFileSync(reste[0] && reste[0] !== '-' ? reste[0] : 0, 'utf8'));
+  const arbre = c.sansArbre ? null : ouvrirArbre(nomArbre); if (c.nommeArbre && nomArbre) objet.arbre = nomArbre;
+  const lignes = [await c.faire(arbre, objet, reste)].flat().filter(Boolean).join('\n').split('\n');
+  if (lignes.length <= MAX || c.long) console.log(lignes.join('\n'));
+  else {
+    const d = join(arbre.dossier, 'journal'); mkdirSync(d, { recursive: true });
+    const f = join(d, `${module}-${action}.txt`); writeFileSync(f, lignes.join('\n') + '\n');
+    console.log([...lignes.slice(0, MAX - 1), `… ${lignes.length - MAX + 1} ligne(s) de plus : ${f}`].join('\n'));
+  }
+} catch (e) { console.error(`Erreur : ${e.message}`); if (process.env.DEBUG) console.error(e.stack); process.exit(1); }

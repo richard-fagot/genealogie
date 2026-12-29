@@ -1,0 +1,3 @@
+
+/* Fiche, rubrique 8 : récit */
+.recit { display: flex; flex-wrap: wrap; gap: 12px 40px; } .recit h2 { flex: 0 0 170px; } .recit .lecture { flex: 1 1 520px; font: 17px/1.6 var(--lecture); max-width: 72ch; } .recit :is(p, h3) + p { margin-top: 12px; }

@@ -1,0 +1,30 @@
+# 01. Mémoire documentaire
+
+**But** : ne jamais relire ni rechercher deux fois la même chose.
+
+## Attendu
+- Conserver registres, vues, actes, mentions et recherches, y compris les actes sans lien avec la famille et les recherches sans résultat.
+- Rattacher chaque recherche aux personnes pour qui elle a été faite, avec l'acte visé et son issue : trouvé, absent, lacune ou incomplet. Leurs fiches l'affichent.
+- Retrouver chaque acte **sans son lien**, qui peut changer : site, dépôt, commune, registre, cote, vue, page, endroit de l'image. Un nouvel acte sans ces coordonnées est refusé, sauf raison écrite.
+- Ne conserver l'image que si une personne de l'arbre, candidats compris, figure sur la page (demande de l'utilisateur, 24/12/2026). Tous les actes de cette page sont alors transcrits et situés. Sinon, une fois tout transcrit, situé et le lien revérifié, l'image est effacée, après accord sur la liste.
+- L'image conservée l'est avec le recadrage de l'acte, dans la meilleure définition obtenue. Une image en tuiles est reconstituée en entier ; une tuile manquante est une erreur signalée.
+- Aucun acte utilisé pour une personne sans son image, y compris reconstitué (demande de l'utilisateur, 24/12/2026). Une commande liste ceux qui n'en ont pas.
+- Garder les signatures recadrées depuis l'acte original, attribuées avec une confiance et une raison.
+- Savoir, pour chaque registre, quelles vues sont déjà datées.
+- Savoir, pour chaque vue, si aucun, une partie ou tous ses actes sont relevés.
+- Intégrer les images et textes que l'utilisateur met dans `depot/`, avec leur référence.
+- Signaler qu'un document vient d'un accès réservé.
+- Chercher par nom, prénom, lieu, période ou mot du texte, malgré accents et variantes d'orthographe.
+
+## Règles
+- Les réponses à Claude sont courtes et limitées en nombre, avec un renvoi vers le détail.
+- Une lecture est enregistrée tout de suite : une interruption ne perd rien.
+- Un doute de lecture est conservé avec le texte.
+- Une mention rattachée à tort peut être détachée sans perdre l'acte.
+
+## Accepté si
+- Un acte lu partiellement est retrouvé par un nom écrit sans accent.
+- Un acte sans image ni lien indique la vue à rouvrir ; l'effacement refuse une page incomplète.
+- Une recherche déjà faite est signalée avant d'être relancée.
+- Une vue lue sans recherche notée, ou une recherche sans personne, est signalée.
+- Les données se sauvegardent et se restaurent sur une autre machine, par une procédure écrite et essayée.

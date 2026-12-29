@@ -1,0 +1,9 @@
+/* Arbre d'un acte (module arbreacte). */
+.parente { min-width: 0; font: 14px/1.5 var(--texte); position: relative; } .parente > :is(h2, h3, h4) { margin: 0 0 12px; font-size: 16px; line-height: 1.4; font-weight: 600; }
+.arbre-cadre { overflow-x: auto; overflow-y: hidden; } .arbre-acte { position: relative; } .arbre-acte > * { position: absolute; }
+.cite { width: 138px; min-height: 44px; padding: 4px 8px; display: flex; flex-direction: column; justify-content: center; border: 1px solid #9fb0bc; border-radius: 4px; background: #fff; line-height: 17px; font-weight: 500; overflow-wrap: anywhere; } .cite small { font-size: 13px; font-weight: 400; color: inherit; }
+.cite.sujet { background: var(--accent); border-color: var(--accent); color: #fff; } .cite.inconnu { border-style: dashed; border-color: #8496a2; color: var(--doux); }
+.arbre-acte .trait { border: 0 solid #6f828f; } .arbre-acte .trait.h { border-top-width: 1px; } .arbre-acte .trait.v { border-left-width: 1px; } .arbre-acte .trait.deduit { border-style: dashed; }
+.hors-arbre { display: flex; flex-wrap: wrap; gap: 8px 48px; margin: 16px 0 0; line-height: 20px; } .hors-arbre dt { font-weight: 600; } .hors-arbre dd { margin: 0; }
+/* Au-dessus de l'image : centré et sans titre sur une fiche ; à gauche, avec titre, sur la page d'un acte. Le plein écran est pour l'image et sa transcription. */
+.acte > .parente { margin: 4px 0 24px; } .acte .arbre-acte { margin: 0 auto; } .acte .hors-arbre { justify-content: center; } #plein .parente { display: none; } .verification > .parente { padding: 0 0 18px; }

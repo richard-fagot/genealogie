@@ -1,0 +1,32 @@
+/* global agreger, DONNEES, TYPES */
+const $ = (id) => document.getElementById(id);
+const el = (nom, props = {}, ...enfants) => { const e = document.createElement(nom); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...enfants.filter((x) => x != null)); return e; };
+const chiffre = (n) => Math.round(n).toLocaleString('fr-FR'), court = (n) => n == null ? '–' : n >= 1e6 ? `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: n >= 1e8 ? 0 : 1 })} M` : n >= 1e4 ? `${Math.round(n / 1e3).toLocaleString('fr-FR')} k` : n >= 1e3 ? `${(n / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k` : chiffre(n);
+const pct = (x) => `${Math.round(100 * x)} %`, marque = (m) => el('span', { className: `marque ${m}`, textContent: m });
+/** Colonnes : [titre, valeur, {barre, brut, marque}]. Une barre porte toujours son chiffre ; le nombre exact est au survol. */
+function tableau(cible, legende, colonnes, lignes, vide = 'Rien sur cette période.') {
+  if (!lignes.length) return $(cible).replaceChildren(el('p', { className: 'doux', textContent: vide }));
+  const max = colonnes.map((c) => c[2]?.barre ? Math.max(...lignes.map((l) => c[1](l) ?? 0), 1) : 0);
+  $(cible).replaceChildren(el('div', { className: 'cadre', tabIndex: 0, role: 'region', ariaLabel: legende }, el('table', {}, el('caption', { textContent: legende, className: legende.startsWith('Par ') ? 'cache-titre' : '' }),
+    el('thead', {}, el('tr', {}, ...colonnes.map(([t, , o]) => el('th', { scope: 'col', className: o ? 'n' : '' }, t, o?.marque ? marque(o.marque) : null)))),
+    el('tbody', {}, ...lignes.map((l) => el('tr', {}, ...colonnes.map(([, f, o], i) => {
+      const v = f(l); if (!o) return el(i ? 'td' : 'th', i ? {} : { scope: 'row' }, String(v ?? '–'));
+      const td = el('td', { className: 'n' }, el('span', { textContent: o.texte ? o.texte(v, l) : court(v) })); if (v != null && !o.texte) td.title = `${chiffre(v)} tokens`;
+      if (o.barre) td.append(el('i', { className: 'barre', style: `width:${100 * (v ?? 0) / max[i]}%` })); return td;
+    })))))));
+}
+function dessiner() {
+  const de = $('de').value, a = $('a').value, r = agreger(DONNEES, de, a), t = r.total, entier = { texte: (v) => v == null ? '–' : chiffre(v) };
+  $('totaux').replaceChildren(...[['Écrit en cache', t.cache_ecrit, `Dont ${court(t.reecrit)} renvoyés, sans doute après expiration du cache`], ['Sortie', t.sortie, `Dont réflexion : ${court(t.reflexion)}`], ['Entrée hors cache', t.entree, 'Presque tout passe par le cache'], ['Relu en cache', t.cache_lu, 'Même contexte renvoyé à chaque requête', 'cache']]
+    .map(([n, v, x, c]) => el('div', { className: `total ${c ?? ''}`, title: `${chiffre(v)} tokens` }, el('dt', {}, n), el('dd', {}, court(v)), el('p', { textContent: x }))));
+  $('resume').textContent = `${chiffre(t.requetes)} requêtes, ${court(t.neufs)} tokens neufs (entrée, sortie, écrit en cache). Chaque token neuf est ensuite relu ${t.neufs ? Math.round(t.cache_lu / t.neufs) : 0} fois en cache, en moyenne.`;
+  tableau('types', 'Par type d’action', [['Type', (x) => TYPES[x.cle] ?? x.cle], ['Actions', (x) => x.actions || null, entier], ['Contexte ajouté', (x) => x.ajout, { barre: true }], ['Sortie', (x) => x.sortie, { barre: true }], ['Part mesurée', (x) => x.neufs ? x.mesure / x.neufs : null, { texte: (v) => v == null ? '–' : pct(v) }], ['Relu en cache', (x) => x.portage, { barre: true, marque: 'estimé' }]], r.types);
+  const porte = r.types.reduce((s, x) => s + x.portage, 0); $('recoupement').textContent = de <= DONNEES.jours[0] && a >= DONNEES.jours.at(-1) ? `Recoupement : ${court(porte)} relus en cache d’après l’estimation, ${court(t.cache_lu)} mesurés.` : 'Une relecture est comptée au jour où le contexte est entré, pas au jour où il est relu : sur une période partielle, cette colonne diffère du total mesuré.';
+  tableau('natures', 'Relecture d’images gardées et recherche en ligne', [['Nature', (x) => x.nature === 'relecture' ? 'Relecture locale' : 'Recherche en ligne'], ['Pages', (x) => x.pages, entier], ['Actes', (x) => x.actes, entier], ['Tokens neufs par page, médiane', (x) => x.mediane, { barre: true, marque: 'estimé' }], ['Moyenne', (x) => x.moyenne, { marque: 'estimé' }], ['Par acte', (x) => x.par_acte, { marque: 'estimé' }], ['Relu en cache par page', (x) => x.cache_lu, { marque: 'estimé' }]], r.natures, 'Aucune page déposée sur cette période.');
+  const n = +$('combien').value; tableau('pages', `Pages les plus coûteuses (${Math.min(n, r.pages.length)} sur ${r.pages.length})`, [['Page', (x) => `${x.commune ?? '?'}, ${x.cote ?? '?'}, vue ${x.vue}`], ['Agent', (x) => x.nom], ['Actes', (x) => x.actes, entier], ['Tokens neufs', (x) => x.neufs, { barre: true, marque: 'estimé' }], ['Relu en cache', (x) => x.cache_lu, { marque: 'estimé' }]], r.pages.slice(0, n), 'Aucune page déposée sur cette période.');
+  $('hors').textContent = r.pages.length ? `Hors page, pour ces mêmes agents : ${court(r.hors)} tokens neufs (consignes, préparation, compte rendu). Les pages lues avant la file de collecte, par la session principale, ne sont pas rattachables.` : '';
+  tableau('images', 'Par taille d’image', [['Taille', (x) => x.nom], ['Images', (x) => x.nombre, entier], ['Tokens par image', (x) => x.tokens / x.nombre, { barre: true }], ['Total', (x) => x.tokens, { barre: true }], ['Part mesurée', (x) => x.mesure / x.tokens, { texte: pct }], ['Rouvertes', (x) => x.encore, entier], ['Coût des réouvertures', (x) => x.encore_tokens, {}]], r.images);
+  tableau('agents', 'Par agent', [['Agent', (x) => x.code ? `${x.nom} (${x.code})` : x.nom], ['Type', (x) => x.type], ['Modèle', (x) => x.modeles.replaceAll('-', '\u2011')], ['Du début à la fin', (x) => x.minutes, { texte: (v) => v >= 90 ? `${chiffre(v / 60)} h` : `${chiffre(Math.max(1, v))} min` }], ['Requêtes', (x) => x.requetes, entier], ['Tokens neufs', (x) => x.neufs, { barre: true, marque: 'mesuré' }], ['Relu en cache', (x) => x.cache_lu, { barre: true, marque: 'mesuré' }], ['Pages', (x) => x.pages || null, entier], ['Par page', (x) => x.par_page, { marque: 'estimé' }]], r.agents);
+}
+for (const [id, j] of [['de', DONNEES.jours[0]], ['a', DONNEES.jours.at(-1)]]) { Object.assign($(id), { min: DONNEES.jours[0], max: DONNEES.jours.at(-1), value: j }); $(id).onchange = dessiner; }
+$('combien').onchange = dessiner; $('tout').onclick = () => { $('de').value = DONNEES.jours[0]; $('a').value = DONNEES.jours.at(-1); dessiner(); }; dessiner();

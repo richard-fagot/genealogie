@@ -1,0 +1,25 @@
+[
+  {
+    "acte": { "type": "naissance", "date": "5 mai 1890", "lieu": "Saint-Exemple", "lecture": "complete", "sans_localisation": "Acte inventé pour l'exemple", "reference": "Acte inventé",
+      "texte": "L'an mil huit cent quatre vingt dix, le six mai à neuf heures du matin, par devant nous maire de Saint-Exemple, est comparu Pierre Aubrac, laboureur, âgé de trente deux ans, lequel nous a présenté un enfant du sexe masculin né hier à dix heures du soir, de lui déclarant et de Marie Anne Combelles, son épouse, âgée de vingt six ans, et auquel il a donné les prénoms de Louis Antoine. En présence de Jean Combelles, maçon, âgé de quarante ans, oncle de l'enfant, et de Paul Rivière, instituteur, sans parenté.",
+      "mentions": [
+        { "role": "enfant", "nom": "Aubrac", "prenoms": "Louis Antoine", "sexe": "M" },
+        { "role": "père", "nom": "Aubrac", "prenoms": "Pierre", "sexe": "M", "age": "32 ans", "metier": "laboureur" },
+        { "role": "mère", "nom": "Combelles", "prenoms": "Marie Anne", "sexe": "F", "age": "26 ans" },
+        { "role": "témoin", "nom": "Combelles", "prenoms": "Jean", "sexe": "M", "age": "40 ans", "metier": "maçon", "note": "oncle de l'enfant" },
+        { "role": "témoin", "nom": "Rivière", "prenoms": "Paul", "sexe": "M", "metier": "instituteur", "note": "sans parenté" }
+      ] },
+    "fait": { "type": "NAISSANCE", "date": "5 mai 1890", "lieu": "Saint-Exemple" }, "de": 0, "personnes": [0, 1, 2]
+  },
+  {
+    "acte": { "type": "mariage", "date": "14 juin 1919", "lieu": "Villemodèle", "lecture": "complete", "sans_localisation": "Acte inventé pour l'exemple", "reference": "Acte inventé",
+      "texte": "Le quatorze juin mil neuf cent dix neuf, devant nous ont comparu publiquement en la maison commune Louis Antoine Aubrac, menuisier, né à Saint-Exemple le cinq mai mil huit cent quatre vingt dix, fils de Pierre Aubrac et de Marie Anne Combelles, d'une part, et Rose Fontanille, couturière, née à Villemodèle le neuf septembre mil huit cent quatre vingt quinze, d'autre part.",
+      "mentions": [
+        { "role": "époux", "nom": "Aubrac", "prenoms": "Louis Antoine", "sexe": "M", "metier": "menuisier" },
+        { "role": "épouse", "nom": "Fontanille", "prenoms": "Rose", "sexe": "F", "metier": "couturière" },
+        { "role": "père de l'époux", "nom": "Aubrac", "prenoms": "Pierre", "sexe": "M" },
+        { "role": "mère de l'époux", "nom": "Combelles", "prenoms": "Marie Anne", "sexe": "F" }
+      ] },
+    "fait": { "type": "METIER", "date": "1919", "valeur": "menuisier" }, "de": 0, "personnes": [0, 1, 2, 3]
+  }
+]

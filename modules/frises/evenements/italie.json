@@ -1,0 +1,20 @@
+{
+  "nom": "Italie",
+  "reperes": ["italie", "italia", "italy"],
+  "evenements": [
+    {"date": "12 mai 1797", "titre": "Fin de la république de Venise", "categorie": "politique", "importance": 2, "source": "Wikipédia, « République de Venise »"},
+    {"date": "17 mars 1805", "titre": "Napoléon fonde le royaume d'Italie", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Royaume d'Italie (1805-1814) »"},
+    {"date": "1848", "fin": "1849", "titre": "Première guerre d'indépendance", "categorie": "guerre", "importance": 2, "source": "Wikipédia, « Première guerre d'indépendance italienne »"},
+    {"date": "24 juin 1859", "titre": "Bataille de Solférino", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Bataille de Solférino »"},
+    {"date": "mai 1860", "titre": "Expédition des Mille de Garibaldi", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Expédition des Mille »"},
+    {"date": "17 mars 1861", "titre": "Proclamation du royaume d'Italie", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Royaume d'Italie (1861-1946) »"},
+    {"date": "20 septembre 1870", "titre": "Prise de Rome", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Prise de Rome »"},
+    {"date": "1er janvier 1866", "titre": "État civil national", "categorie": "société", "importance": 2, "source": "Code civil italien de 1865"},
+    {"date": "28 décembre 1908", "titre": "Séisme de Messine", "categorie": "santé", "importance": 3, "source": "Wikipédia, « Séisme de 1908 à Messine »"},
+    {"date": "24 mai 1915", "fin": "4 novembre 1918", "titre": "L'Italie dans la Première Guerre mondiale", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Front italien (Première Guerre mondiale) »"},
+    {"date": "28 octobre 1922", "titre": "Marche sur Rome de Mussolini", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Marche sur Rome »"},
+    {"date": "11 février 1929", "titre": "Accords du Latran", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Accords du Latran »"},
+    {"date": "10 juin 1940", "fin": "2 mai 1945", "titre": "L'Italie dans la Seconde Guerre mondiale", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Histoire militaire de l'Italie pendant la Seconde Guerre mondiale »"},
+    {"date": "2 juin 1946", "titre": "L'Italie devient une république", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Référendum institutionnel italien de 1946 »"}
+  ]
+}

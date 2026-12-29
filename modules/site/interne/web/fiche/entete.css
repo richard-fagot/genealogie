@@ -1,0 +1,5 @@
+
+/* Fiche, rubrique 1 : identité et résumé */
+.identite .nom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; } .identite > .discret { margin-top: 8px; } .identite b { font-weight: 500; color: var(--encre); } .supposee { margin-top: 10px; } .supposee .pastille { margin-right: 6px; }
+.pastille.candidat { background: none; border: 1px dashed var(--bord); }
+.resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 28px; margin: 18px 0 0; } .resume dt { font-size: 14px; color: var(--doux); } .resume dd { margin: 0; } .resume strong { display: block; font-size: 18px; line-height: 1.35; font-weight: 600; } .resume strong.discret { font-weight: 400; }

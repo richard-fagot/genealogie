@@ -1,0 +1,31 @@
+{
+  "nom": "Belgique",
+  "reperes": ["belgique", "belgie", "belgium", "flandre occidentale", "west vlaanderen"],
+  "regimes": [
+    {"debut": "1556", "fin": "1713", "nom": "Pays-Bas espagnols", "source": "Wikipédia, « Pays-Bas espagnols »"},
+    {"debut": "1713", "fin": "1er octobre 1795", "nom": "Pays-Bas autrichiens", "source": "Wikipédia, « Pays-Bas autrichiens »"},
+    {"debut": "1er octobre 1795", "fin": "6 avril 1814", "nom": "Rattachement à la France", "source": "Wikipédia, « Pays-Bas autrichiens » (début) et « Premier Empire » (fin : abdication de Napoléon)"},
+    {"debut": "15 mars 1815", "fin": "4 octobre 1830", "nom": "Royaume uni des Pays-Bas", "source": "Wikipédia, « Royaume uni des Pays-Bas » et « Révolution belge »"},
+    {"debut": "4 octobre 1830", "nom": "Royaume de Belgique", "source": "Wikipédia, « Révolution belge »"}
+  ],
+  "evenements": [
+    {"date": "1713", "titre": "Traité d'Utrecht : les Pays-Bas passent à l'Autriche", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Traités d'Utrecht (1713) »"},
+    {"date": "24 octobre 1789", "fin": "décembre 1790", "titre": "Révolution brabançonne", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Révolution brabançonne »"},
+    {"date": "1er octobre 1795", "titre": "La France annexe les Pays-Bas autrichiens", "categorie": "politique", "importance": 3, "source": "Décret du 9 vendémiaire an IV"},
+    {"date": "17 juin 1796", "titre": "L'état civil français s'applique aux départements belges", "categorie": "société", "importance": 2, "source": "Arrêté du 29 prairial an IV"},
+    {"date": "12 octobre 1798", "fin": "5 décembre 1798", "titre": "Guerre des paysans contre la conscription", "categorie": "guerre", "importance": 2, "source": "Wikipédia, « Guerre des Paysans (1798) »"},
+    {"date": "9 juin 1815", "titre": "Royaume uni des Pays-Bas", "categorie": "politique", "importance": 3, "source": "Acte final du congrès de Vienne"},
+    {"date": "4 octobre 1830", "titre": "Indépendance de la Belgique", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Révolution belge »"},
+    {"date": "21 juillet 1831", "titre": "Léopold Ier devient roi des Belges", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Léopold Ier (roi des Belges) »"},
+    {"date": "5 mai 1835", "titre": "Premier train du continent, de Bruxelles à Malines", "categorie": "société", "importance": 2, "source": "Wikipédia, « Histoire des chemins de fer belges »"},
+    {"date": "1845", "fin": "1850", "titre": "Crise de la pomme de terre et famine en Flandre", "categorie": "santé", "importance": 3, "source": "Wikipédia, « Famine en Belgique (1845-1850) »"},
+    {"date": "17 décembre 1865", "titre": "Léopold II devient roi", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Léopold II (roi des Belges) »"},
+    {"date": "18 avril 1898", "titre": "Le néerlandais, langue officielle à égalité", "categorie": "société", "importance": 2, "source": "Loi du 18 avril 1898"},
+    {"date": "4 août 1914", "fin": "11 novembre 1918", "titre": "Invasion et occupation allemandes", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Viol de la Belgique »"},
+    {"date": "17 octobre 1914", "fin": "31 octobre 1914", "titre": "Bataille de l'Yser, région de Furnes et Nieuport", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Bataille de l'Yser »"},
+    {"date": "10 mai 1940", "fin": "28 mai 1940", "titre": "Campagne des 18 jours", "categorie": "guerre", "importance": 3, "source": "Wikipédia, « Campagne des 18 jours »"},
+    {"date": "16 juillet 1951", "titre": "Abdication de Léopold III", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Question royale »"},
+    {"date": "30 juin 1960", "titre": "Indépendance du Congo belge", "categorie": "politique", "importance": 2, "source": "Wikipédia, « Congo belge »"},
+    {"date": "14 juillet 1993", "titre": "La Belgique devient un État fédéral", "categorie": "politique", "importance": 2, "source": "Constitution coordonnée du 17 février 1994"}
+  ]
+}

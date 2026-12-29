@@ -1,0 +1,13 @@
+{
+  "nom": "Pologne",
+  "reperes": ["pologne", "polska", "poland"],
+  "regimes": [
+    {"debut": "9 juin 1815", "fin": "1915", "nom": "Royaume de Pologne, sous le tsar", "source": "Wikipédia, « Royaume du Congrès »"},
+    {"debut": "11 novembre 1918", "fin": "28 septembre 1939", "nom": "Deuxième République de Pologne", "source": "Wikipédia, « Deuxième République (Pologne) »"}
+  ],
+  "evenements": [
+    {"date": "9 juin 1815", "titre": "Congrès de Vienne : royaume de Pologne, sous le tsar", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Royaume du Congrès »"},
+    {"date": "1868", "titre": "Le royaume est incorporé à l'Empire russe", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Royaume du Congrès »"},
+    {"date": "11 novembre 1918", "titre": "Indépendance de la Pologne", "categorie": "politique", "importance": 3, "source": "Wikipédia, « Deuxième République (Pologne) »"}
+  ]
+}

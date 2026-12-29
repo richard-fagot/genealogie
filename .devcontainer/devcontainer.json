@@ -1,0 +1,17 @@
+{
+  "name": "genealogie",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "26" },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "remoteUser": "vscode",
+  "mounts": [
+    "source=claude-genealogie,target=/home/vscode/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "TZ": "Europe/Paris"
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y poppler-utils && sudo chown -R vscode /home/vscode/.claude \"$(npm root -g)/@anthropic-ai\" && npm ci"
+}
