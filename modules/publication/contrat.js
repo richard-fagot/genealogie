@@ -9,6 +9,7 @@ import { nomsDe } from '../../commun/noms.js';
 import { TUILES } from '../carte/contrat.js';
 import { filtrer, controler, lireReglages } from './interne/filtre.js';
 import { verifierDepot } from './interne/depot.js';
+import { controlerCommit, controlerEnvoi, controlerMessage, essayer, lireMessage, testsDe } from './interne/controles.js';
 import * as K from './interne/cle.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), 'interne', 'source.web.js');
@@ -62,11 +63,27 @@ export const resumer = (r) => [`${r.dossier}`,
 
 /** Noms de famille des arbres de cette machine, tous statuts compris. */
 const nomsDesArbres = () => listerArbres().filter((n) => n !== 'exemple').flatMap((n) => { const a = ouvrirArbre(n, undefined, { ecriture: false }); try { return lireIndividus(a).individus.flatMap(nomsDe); } finally { a.db.close(); } });
+const regles = () => ({ racine: PROJET, noms: nomsDesArbres(), ignorer: reglagesLocaux().verification_ignorer });
+/** Une erreur, pas un message : c'est elle qui arrête Git. */
+function refuser(l) {
+  if (!l.length) return; const m = Map.groupBy(l, (x) => `${x.quoi} « ${x.trouve} »`);
+  throw new Error(`à corriger avant de partager.\n${[...m].map(([k, v]) => `${k} : ${v.slice(0, 6).map((x) => `${x.fichier}${x.ligne ? `:${x.ligne}` : ''}`).join(', ')}${v.length > 6 ? `… (${v.length})` : ''}`).join('\n')}\nQue faire : skill /enregistrer`);
+}
+const refuserTests = (dossiers) => { const e = essayer(dossiers, PROJET); if (e) throw new Error(`des tests échouent.\n${e}`); };
 
 export const commandes = {
   'verifier-depot': {
     sansArbre: true, long: true, aide: 'avant de partager le code : noms de tes arbres, adresses mail et chemins privés restés dans les fichiers versionnés',
-    faire: () => { const l = verifierDepot({ noms: nomsDesArbres(), ignorer: reglagesLocaux().verification_ignorer }), m = Map.groupBy(l, (x) => `${x.quoi} « ${x.trouve} »`); return [...m].map(([k, v]) => `${k} : ${v.slice(0, 6).map((x) => `${x.fichier}${x.ligne ? `:${x.ligne}` : ''}`).join(', ')}${v.length > 6 ? `… (${v.length})` : ''}`).join('\n') || 'Rien de familial dans le dépôt.'; },
+    faire: () => { refuser(verifierDepot(regles())); return 'Rien de familial dans le dépôt.'; },
+  },
+  'controler-commit': {
+    sansArbre: true, aide: 'lancé par Git avant un commit : ce qu’il contient, l’adresse de l’auteur, les tests des modules touchés',
+    faire: () => { const { signalements, fichiers } = controlerCommit(regles()); refuser(signalements); refuserTests(testsDe(fichiers, PROJET)); return 'Contrôle du commit : rien à signaler.'; },
+  },
+  'controler-message': { sansArbre: true, aide: '<fichier> lancé par Git : le message du commit ne nomme personne de l’arbre', faire: (_a, _o, [f]) => { refuser(controlerMessage(lireMessage(f), regles())); } },
+  'controler-envoi': {
+    sansArbre: true, aide: 'lancé par Git avant un envoi : tout le dépôt, chaque commit pas encore envoyé, tous les tests',
+    faire: () => { refuser(controlerEnvoi(regles())); refuserTests(['modules', 'commun']); return 'Contrôle de l’envoi : rien à signaler.'; },
   },
   preparer: {
     aide: '[--racine individu] [--titre "…"] prépare le dossier chiffré, sans le mettre en ligne',

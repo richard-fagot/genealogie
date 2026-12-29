@@ -6,7 +6,7 @@ Retrouver, prouver et présenter les ancêtres de l'utilisateur. Tout est en fra
 
 **Aucun arbre ?** Propose `./gen demarrer` (questions au clavier, dans le terminal de l'utilisateur) ou demande-lui son nom, ses prénoms et sa naissance, puis lance la commande avec ses options (`./gen demarrage`).
 
-**Rien de familial dans Git.** Personnes, actes, recherches et réglages vivent dans `arbres/`, `depot/` et `sauvegardes/`. Exemples, tests et commentaires : noms inventés seulement. Avant tout partage du code : `./gen publication verifier-depot`.
+**Rien de familial dans Git.** Personnes, actes, recherches et réglages vivent dans `arbres/`, `depot/` et `sauvegardes/`. Exemples, tests et commentaires : noms inventés seulement. Pour tout commit ou envoi : skill `/enregistrer`. Git lance seul les contrôles (`.githooks/`) et refuse en cas de problème : corrige la cause toi-même, sans déranger l'utilisateur. Jamais `--no-verify`, ni changement de `core.hooksPath`.
 
 ## Où trouver quoi (n'ouvre que ce qui sert à la tâche)
 
@@ -14,6 +14,7 @@ Retrouver, prouver et présenter les ancêtres de l'utilisateur. Tout est en fra
 |---|---|
 | Une fonctionnalité | `docs/fonctionnel/00-index.md`, puis la seule fiche concernée |
 | Chercher un ancêtre | skill `/rechercher` |
+| Faire un commit, envoyer sur GitHub | skill `/enregistrer` |
 | Traiter les « À revoir » | skill `/traiter-validations` |
 | Ce que l'utilisateur doit faire, ses réponses | `./gen actions bilan`, au début de chaque séance ; tout blocage que lui seul peut lever y est ajouté (`actions ajouter`) |
 | Suites de ses commentaires | `./gen relecture bilan`, au début de chaque séance |

@@ -21,7 +21,7 @@ Commande unique : `./gen <module> <action>` (`./gen` seul liste les modules, `./
 | `modules/arbreacte/` | Petit arbre des personnes qu'un acte nomme, d'après l'acte seul | commun | fait |
 | `modules/audit/` | Journal des gestes : qui a fait quoi, et quand ; page et blocs « Audit » | commun ; `reprendre` charge les contrats de tous | fait |
 | `modules/site/` | Site : version locale pour valider, version statique ; fiches, roue, frise, statistiques | arbre, validation, memoire, frises, carte, relecture, televersement, nouveautes, actions, indices, avancement, arbreacte, audit | fait |
-| `modules/publication/` | Filtre des vivants, chiffrement | site, validation, carte | fait, Safari et Firefox à essayer |
+| `modules/publication/` | Filtre des vivants, chiffrement ; contrôle du code avant commit et envoi | site, validation, carte | fait, Safari et Firefox à essayer |
 | `modules/consommation/` | Où partent les tokens : relevé des journaux, page locale | collecte | fait |
 | `modules/demarrage/` | Premier lancement : vérifie la machine, crée un arbre et sa personne de départ, ou l'arbre d'exemple | commun, arbre, memoire, validation | fait |
 | `modules/fusion/` | Réunion d'arbres | arbre, validation, memoire, site, publication | fait |

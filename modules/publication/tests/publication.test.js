@@ -4,6 +4,8 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync, statSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { preparer, renouvelerMotDePasse, verifierDepot } from '../contrat.js';
+import { controlerCommit, controlerEnvoi, controlerMessage, testsDe } from '../interne/controles.js';
+import { execFileSync } from 'node:child_process';
 import { filtrer, controler } from '../interne/filtre.js';
 import * as K from '../interne/cle.js';
 import { etatDonnee } from '../../validation/contrat.js';
@@ -101,4 +103,14 @@ test('arbre d’un acte : ses personnes partent avec un texte qui cite une perso
 test('dépôt : noms de famille, adresses et chemins privés sont signalés ; mots courants et adresses de service, non', () => {
   const d = mkdtempSync(join(tmpdir(), 'dep-')), adresse = ['anne', 'poste.fr'].join('@'), chemin = ['', 'Users', 'anne'].join('/'); writeFileSync(join(d, 'a.md'), `Pierre ROUX, un mur roux, Rouxel\n${adresse} noreply@${'x.fr'}\n${chemin}/x /home/vscode\nBlanc`);
   const l = verifierDepot({ racine: d, fichiers: ['a.md'], noms: ['Roux', 'Blanc', 'Ey', null], ignorer: ['blanc'] }); assert.deepEqual(l.map((x) => [x.ligne, x.trouve]), [[1, 'ROUX'], [2, adresse], [3, chemin]]);
+});
+test('crochets de Git : le contenu de l’index, l’auteur, les fichiers personnels, le message, et chaque commit pas encore envoyé', (t) => {
+  const garde = { ...process.env }; for (const c of Object.keys(process.env)) if (c.startsWith('GIT_')) delete process.env[c]; t.after(() => Object.assign(process.env, garde));
+  const racine = mkdtempSync(join(tmpdir(), 'cro-')), git = (...a) => execFileSync('git', a, { cwd: racine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), o = { racine, noms: ['Roux'] }, vus = (l) => l.map((x) => `${x.quoi} ${x.trouve}`), prive = ['anne', 'poste.fr'].join('@');
+  git('init', '-q', '-b', 'main'); git('config', 'core.hooksPath', '/dev/null'); git('config', 'user.name', 'A'); git('config', 'user.email', '1+a@users.noreply.github.com');
+  writeFileSync(join(racine, 'a.md'), 'Paul Roux'); git('add', 'a.md'); writeFileSync(join(racine, 'a.md'), 'Paul Blanc'); assert.deepEqual(vus(controlerCommit(o).signalements), ['nom de famille Roux'], 'l’index compte, pas le dossier');
+  git('commit', '-qm', 'Un'); git('add', 'a.md'); assert.deepEqual(controlerCommit(o).signalements, []); git('commit', '-qm', 'Deux'); assert.deepEqual(vus(controlerEnvoi(o)), ['nom de famille Roux'], 'corrigé ensuite, mais resté dans l’historique');
+  git('config', 'user.email', prive); writeFileSync(join(racine, 'CLAUDE.local.md'), 'x'); git('add', '-f', 'CLAUDE.local.md'); assert.deepEqual(vus(controlerCommit(o).signalements), ['fichier personnel CLAUDE.local.md', `adresse de l’auteur, visible de tous ${prive}`]);
+  assert.equal(controlerCommit({ ...o, ignorer: [prive] }).signalements.length, 1); assert.deepEqual(vus(controlerMessage('Fiche de Paul Roux\n# Roux', o)), ['nom de famille Roux']);
+  assert.deepEqual(testsDe(['modules/publication/contrat.js', 'README.md'], join(import.meta.dirname, '../../..')), ['modules/publication', 'commun']); assert.deepEqual(testsDe(['README.md'], racine), []); assert.deepEqual(testsDe(['gen'], racine), ['modules', 'commun']);
 });

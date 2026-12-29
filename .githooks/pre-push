@@ -1,0 +1,3 @@
+#!/bin/sh
+# Contrôle avant partage (module publication). Un refus se corrige, il ne se contourne pas.
+cd "$(git rev-parse --show-toplevel)" && exec ./gen publication controler-envoi

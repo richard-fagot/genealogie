@@ -7,7 +7,8 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test --test-reporter=dot"
+    "test": "node --test --test-reporter=dot",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "sharp": "^0.35.6"

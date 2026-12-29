@@ -40,6 +40,7 @@ Puis suis le [guide](GUIDE.md).
 - Ce que Claude lit (actes, images, fiches) est envoyé à Anthropic par ton Claude Code, selon les conditions de ton compte.
 - Le site n'écoute que sur ta machine. Le fond de carte vient d'un service en ligne.
 - Pendant que le site est ouvert, un commentaire transmis ou un document déposé lance la commande `claude` en arrière-plan, sur **ton** quota. Pour l'éviter : `./gen site ouvrir --sans-relecture`.
+- `npm ci` et Claude Code activent les contrôles de `.githooks/` : un commit ou un envoi qui contient un nom de tes arbres, une adresse mail ou un fichier personnel est refusé.
 - Au début et à la fin de chaque réponse, Claude Code lance `./gen consommation relever`, qui lit ses propres journaux sur ta machine pour compter les tokens. Rien n'est envoyé. Pour t'en passer, retire ces lignes de `.claude/settings.json`.
 
 ## Sites d'archives
