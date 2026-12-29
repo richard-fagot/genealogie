@@ -17,7 +17,7 @@ import { arbreActe } from '../../arbreacte/contrat.js';
 import { agir, detailler, lister as listerAudit } from '../../audit/contrat.js';
 import { lireSignature, localiser } from '../../memoire/contrat.js';
 import { exporterGedcom } from '../../arbre/contrat.js';
-import { listerArbres, ouvrirArbre } from '../../../commun/base.js';
+import { lireReglages, listerArbres, ouvrirArbre } from '../../../commun/base.js';
 import { bloc, lireLot } from './lot.js';
 import { preparer } from './paquets.js';
 import { dossiersDe, imageDe } from './dossiers.js';
@@ -61,7 +61,7 @@ function monter(a, { titre, racine, relire, televerser, entete, tous }) {
   const suiviCourt = () => { const r = suivi(), neuf = nouveautes(a, porte()); return { propositions: r.propositions, personnes: Object.fromEntries(Object.entries(r.personnes).map(([id, p]) => [id, { etat: p.etat, ...(neuf[id] && { neuf: neuf[id] }), carres: [...p.classiques, ...p.approfondis].map((c) => [c.avec && !c.ajoute && new Set(p.classiques.map((y) => y.avec?.id).filter(Boolean)).size > 1 ? `${c.nom} avec ${c.avec.nom}` : c.nom, c.etat]) }])) }; };
   const page = () => site().statiques.get('index.html')
     .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n${entete()}`)
-    .replace('</head>', '<link rel="stylesheet" href="audit.css">\n</head>')
+    .replace('</head>', '<link rel="stylesheet" href="audit.css">\n<link rel="stylesheet" href="justification.css">\n</head>')
     .replace('<script src="app.js">', `${LOCAUX.map((f) => `<script src="${f}"></script>\n`).join('')}<script src="app.js">`);
   /** Un acte à vérifier, avec le nom public de ses images. */
   const acte = (n) => {
@@ -112,7 +112,7 @@ function monter(a, { titre, racine, relire, televerser, entete, tous }) {
     if (p1 === '' || p1 === 'index.html') return envoyer(TYPES['.html'], page());
     if (p1 === 'source.js') return envoyer(TYPES['.js'], readFileSync(join(WEB, 'source.locale.js'), 'utf8'));
     if (LOCAUX.includes(p1)) return envoyer(TYPES['.js'], readFileSync(join(WEB, p1), 'utf8'));
-    if (p1 === 'audit.css') return envoyer(TYPES['.css'], readFileSync(join(WEB, p1), 'utf8'));
+    if (['audit.css', 'justification.css'].includes(p1)) return envoyer(TYPES['.css'], readFileSync(join(WEB, p1), 'utf8'));
     if (p1 === 'audit') return json(audit(q));
     // Une ligne de l'autre arbre se déplie aussi : son arbre est dans l'adresse.
     if (p1 === 'audit-detail') { const [nom, n] = suite.split('/'), b = tous().find((x) => x.nom === nom), x = b && detailler(b, numero(n)); if (!x) throw erreur(404, 'Ligne introuvable'); return json(x); }
@@ -150,7 +150,7 @@ function monter(a, { titre, racine, relire, televerser, entete, tous }) {
  */
 export async function servir(a, { port = 4173, titre, racine, relire, televerser } = {}) {
   const jeton = randomBytes(18).toString('base64url'), parent = dirname(a.dossier), montes = new Map(), ouverts = new Map([[a.nom, a]]);
-  const entete = () => `<meta name="jeton" content="${jeton}">\n<meta name="arbres" content="${listerArbres(parent).join(' ')}">`;
+  const entete = () => `<meta name="jeton" content="${jeton}">\n<meta name="arbres" content="${listerArbres(parent).join(' ')}">\n<meta name="utilisateur" content="${encodeURIComponent(lireReglages(parent).utilisateur ?? '')}">`;
   /** L'arbre seul, sans son site : lire le journal de l'autre arbre ne réveille pas sa relecture. */
   const ouvrir = (nom) => { if (!ouverts.has(nom)) ouverts.set(nom, ouvrirArbre(nom, parent)); return ouverts.get(nom); };
   /** Le site d'un arbre, monté à la première visite. Un nom inconnu n'est jamais ouvert : cela créerait son dossier. */

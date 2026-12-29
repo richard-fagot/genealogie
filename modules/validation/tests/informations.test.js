@@ -22,7 +22,7 @@ const juger = (a, n, d, decision) => V.verifier(a, n, [{ cle: d.cle, valeur: d.v
 test('chaque donnée retrouve son passage, en lettres, en chiffres ou en latin', () => {
   const lire = (t, l) => l.map(([d, f]) => t.slice(d, f)), T = chercheur(TEXTE), jean = T.personne({ nom: 'Roux', prenoms: 'Jean' });
   assert.deepEqual(lire(TEXTE, jean), ['Jean Roux']); assert.deepEqual(lire(TEXTE, T.age('31 ans', jean)), ['trente-un ans']); assert.deepEqual(lire(TEXTE, T.date('19 janvier 1850')), ['dix neuf janvier']); assert.deepEqual(lire(TEXTE, T.lieu('Gensac (Gironde)')), ['Gensac']);
-  const l = 'junxi mariam annam Vieren ; décédée le 2 mai 1884, mariée le 2 mai 1906'; assert.deepEqual(lire(l, chercheur(l).personne({ nom: 'Vieren', prenoms: 'Maria Anna' })), ['mariam annam Vieren']); assert.deepEqual(lire(l, chercheur(l).date('2 mai 1906')), ['2 mai 1906']);
+  const l = 'junxi mariam annam Verbrugen ; décédée le 2 mai 1884, mariée le 2 mai 1906'; assert.deepEqual(lire(l, chercheur(l).personne({ nom: 'Verbrugen', prenoms: 'Maria Anna' })), ['mariam annam Verbrugen']); assert.deepEqual(lire(l, chercheur(l).date('2 mai 1906')), ['2 mai 1906']);
   assert.deepEqual(chercheur('').personne({ nom: null, prenoms: null }), []);
 });
 test('témoigner pour une personne ne vérifie pas ses données sur les actes', () => {

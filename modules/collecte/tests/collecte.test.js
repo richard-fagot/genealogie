@@ -77,7 +77,7 @@ test('rejouer une page ne double rien et n\'écrase rien ; l\'image suit', async
   const l = []; assert.deepEqual(await C.vider(a, (t) => l.push(t)), { faits: 2, dejaLus: 1, refuses: 0 }); assert.match(l[1], /déjà connus A1/);
   assert.equal(M.compter(a).actes, 1); const x = M.lireVue(a, v); assert.equal(x.releve, 'complet'); assert.equal(x.note, 'ancienne ; neuve'); assert.ok(existsSync(join(a.dossier, x.image))); assert.equal(readdirSync(join(a.dossier, 'file/images')).length, 0);
   assert.equal(M.lireActe(a, 1).vues[0].registre, 'mariages, relus par l’utilisateur');
-  const acte = { type: 'mariage', date: '1730', texte: 'Autre', zone: [50, 0, 50, 20], mentions: [{ nom: 'Coulier', prenoms: 'Jean' }] }; await assert.rejects(C.deposer(a, { vue: { id: 99 }, actes: [acte] }, 'relecteur', { local: true }), /image est gardée/);
+  const acte = { type: 'mariage', date: '1730', texte: 'Autre', zone: [50, 0, 50, 20], mentions: [{ nom: 'Tormelle', prenoms: 'Jean' }] }; await assert.rejects(C.deposer(a, { vue: { id: 99 }, actes: [acte] }, 'relecteur', { local: true }), /image est gardée/);
   await C.deposer(a, { vue: { id: v }, actes: [acte] }, 'relecteur', { local: true }); await C.vider(a); assert.deepEqual(M.lireActe(a, 2).vues.map((y) => y.id), [v]);
 });
 test('un fichier abîmé est mis à part, la file continue ; un seul écrivain', async () => {

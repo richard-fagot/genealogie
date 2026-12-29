@@ -55,7 +55,7 @@
   /** Tous les arbres ensemble. La recherche est gardée quand on revient. @returns {Promise<Node[]>} */
   local.audit = async () => {
     const l = liste(() => ({ texte: mots }), { montrerArbre: true, vide: () => mots.trim() ? 'Aucun geste ne contient tous ces mots.' : 'Aucun geste enregistré.' }); let minuteur;
-    const champ = h('input', { id: 'cherche-audit', type: 'search', autocomplete: 'off', placeholder: 'claude transcription vezins, A346…', value: mots, oninput: (e) => { mots = e.target.value; clearTimeout(minuteur); minuteur = setTimeout(l.charger, 250); } });
+    const champ = h('input', { id: 'cherche-audit', type: 'search', autocomplete: 'off', placeholder: 'claude transcription gensac, A12…', value: mots, oninput: (e) => { mots = e.target.value; clearTimeout(minuteur); minuteur = setTimeout(l.charger, 250); } });
     await l.charger();
     return [h('div', { class: 'ouverture' }, h('h1', {}, 'Audit'), h('p', { class: 'sous-titre' }, 'Qui a fait quoi, et quand, dans tous les arbres. Du plus récent au plus ancien, à l’heure de Paris.')),
       h('form', { class: 'chercher-audit', role: 'search', onsubmit: (e) => { e.preventDefault(); clearTimeout(minuteur); l.charger(); } }, h('label', { for: 'cherche-audit' }, 'Chercher dans tout le journal, anciennes transcriptions comprises'), champ), l.noeud];

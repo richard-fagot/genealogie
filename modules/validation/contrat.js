@@ -1,6 +1,6 @@
 // Contrat public du module validation. Seul fichier importable par les autres modules.
-import { lireIndividus, declarer, dossier, actesDe, completer, arbitrer, arbitragesDe } from './interne/donnees.js';
-import { aJustifier, direValeur, lireArbitrages, sujetDe } from './interne/arbitrages.js';
+import { lireIndividus, declarer, dossier, actesDe, completer, arbitrer, arbitragesDe, sujetsDe } from './interne/donnees.js';
+import { aJustifier, direValeur, lireArbitrages, reprendreJustifications, sujetDe } from './interne/arbitrages.js';
 import { nomComplet, nomFiche, ecrireFicheIndividu, statutClair, sansImage } from './interne/fiches.js';
 import { proposer, rouvrir, detacher, decider, annulerDecision, aRevoir } from './interne/decisions.js';
 import { aValider, actesAValider, carnetDe } from './interne/carnet.js';
@@ -109,12 +109,17 @@ export const commandes = {
     faire: (a) => aJustifier(lireIndividus(a, TOUS).individus, lireArbitrages(a)).map(({ i, rubrique, l }) => `${i.id.slice(0, 8)} ${nomComplet(i)}, ${rubrique} : retenu ${l.map((f) => direValeur(a, f)).join(' ; contre ')}`).join('\n') || 'Rien à justifier.',
   },
   justifier: {
-    aide: '<individu> <nom|prenoms|naissance|bapteme|deces|inhumation> --texte "…" [--valeur "date|lieu|valeur"] explique la valeur retenue, ou en retient une autre ; l’utilisateur peut toujours la changer',
-    faire: (a, o, [id, rubrique]) => { const i = trouverId(a, id); arbitrer(a, i, { sujet: `${i}/${rubrique}`, geste: o.valeur ? 'choisir' : 'justifier', valeur: o.valeur, texte: o.texte }); return 'Justification écrite.'; },
+    aide: '<individu> [<nom|prenoms|naissance|bapteme|deces|inhumation|identifiant> --texte "…" [--valeur "date|lieu|valeur"]] ajoute une justification signée Claude, ou retient une autre valeur ; dit par l’utilisateur : commencer par « D’après … » ; sans rubrique : identifiants des données de la fiche', long: true,
+    faire: (a, o, [id, rubrique]) => {
+      const i = trouverId(a, id); if (!rubrique) return ['nom', 'prenoms', ...[...sujetsDe(a, i)].map(([s, f]) => `${s.replace(`${i}/`, '')}${f.enfant ? ` (${f.role})` : 'a' in f ? ' (couple)' : ''}`)].join('\n');
+      arbitrer(a, i, { sujet: /^(lien|union)\//.test(rubrique) ? rubrique : `${i}/${rubrique}`, geste: o.valeur ? 'choisir' : 'justifier', valeur: o.valeur, texte: o.texte }); return 'Justification écrite.';
+    },
   },
+  'reprendre-justifications': { aide: '[--confirmer] une fois, par arbre : l’ancienne table devient le fil des justifications (décision 031)', faire: (a, o) => { const r = reprendreJustifications(a, { confirmer: o.confirmer === true }); return !r ? 'Rien à reprendre.' : `Avant ${JSON.stringify(r.avant)}${r.apres ? `, après ${JSON.stringify(r.apres)} : repris` : ' : à reprendre'}`; } },
   doutes: {
-    aide: 'doutes et choix de l’utilisateur sur les fiches, à prendre en compte dans les recherches', long: true,
-    faire: (a) => [...lireArbitrages(a).values()].filter((x) => x.auteur === 'Utilisateur').map((x) => `${x.nature === 'doute' ? 'DOUTE' : 'CHOIX'} ${x.individu_id.slice(0, 8)} ${nomComplet(dossier(a, x.individu_id).individu)}, ${x.sujet.split('/').slice(1).join('/')}${x.valeur ? ` = ${x.valeur.split('|').filter(Boolean).join(', ')}` : ''}${x.texte ? ` : ${x.texte}` : ''}`).join('\n') || 'Aucun doute.',
+    aide: 'doutes, choix et justifications de l’utilisateur sur les fiches, à prendre en compte dans les recherches', long: true,
+    faire: (a) => [...lireArbitrages(a)].flatMap(([sujet, s]) => [s.doute && ['DOUTE', s.doute], s.choix.Utilisateur && ['CHOIX', s.choix.Utilisateur], ...s.fil.filter((x) => x.auteur === 'Utilisateur' && x.nature === 'justification').map((x) => ['JUSTIFICATION', x])].filter(Boolean)
+      .map(([mot, x]) => `${mot} ${x.individu_id.slice(0, 8)} ${nomComplet(dossier(a, x.individu_id).individu)}, ${sujet.split('/').slice(1).join('/')}${x.valeur ? ` = ${x.valeur.split('|').filter(Boolean).join(', ')}` : ''}${x.texte ? ` : ${x.texte}` : ''}`)).join('\n') || 'Aucun doute.',
   },
   repondre: { aide: '<commentaire> --texte "…" répond dans le fil ; l’utilisateur seul le dit réglé', faire: (a, o, [id]) => { repondre(a, +String(id).replace(/^C/i, ''), o.texte); return 'Répondu.'; } },
   donnees: {

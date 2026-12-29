@@ -89,8 +89,8 @@ test('dossier publié : aucun nom, ni dans les fichiers ni dans leurs noms ; dé
 });
 test('mot de passe : 120 bits, tolérant à la saisie', () => { const m = K.nouveauMotDePasse(); assert.match(m, /^([a-z2-9]{4}-){5}[a-z2-9]{4}$/); assert.equal(K.normaliser(` ${m.toUpperCase()} `), m.replace(/-/g, '')); });
 test('une personne protégée est caviardée sous ses deux noms', () => {
-  const j = jeu(); j.individus.find((i) => i.id === 'viv').faits.push(f('NOM_NAISSANCE', null, null, { valeur: 'Marlière' })); j.dossiers.set('mort', { doutes: 'Voir Zoé Marlière', preuves: 'Zoé Quaghebeur' });
-  const { lot, interdits } = filtrer(j, o); assert.doesNotMatch(JSON.stringify([...lot.dossiers]), /Zoé/); assert.throws(() => controler(new Map([['x', { t: 'Zoé Marlière' }]]), interdits), /nom protégé/);
+  const j = jeu(); j.individus.find((i) => i.id === 'viv').faits.push(f('NOM_NAISSANCE', null, null, { valeur: 'Lestrade' })); j.dossiers.set('mort', { doutes: 'Voir Zoé Lestrade', preuves: 'Zoé Quaghebeur' });
+  const { lot, interdits } = filtrer(j, o); assert.doesNotMatch(JSON.stringify([...lot.dossiers]), /Zoé/); assert.throws(() => controler(new Map([['x', { t: 'Zoé Lestrade' }]]), interdits), /nom protégé/);
   // Homonyme publié sous son nom de naissance : il ne bloque pas la publication.
   const k = jeu(); k.individus.find((i) => i.id === 'mort').faits.push(f('NOM_NAISSANCE', null, 1, { valeur: 'Vandamme' })); k.individus.find((i) => i.id === 'mort').prenoms = 'Ulysse'; assert.ok(!filtrer(k, o).interdits.some((c) => c.join(' ') === 'ulysse vandamme'));
 });
@@ -102,13 +102,13 @@ test('arbre d’un acte : ses personnes partent avec un texte qui cite une perso
 });
 test('dépôt : noms de famille, adresses et chemins privés sont signalés ; mots courants et adresses de service, non', () => {
   const d = mkdtempSync(join(tmpdir(), 'dep-')), adresse = ['anne', 'poste.fr'].join('@'), chemin = ['', 'Users', 'anne'].join('/'); writeFileSync(join(d, 'a.md'), `Pierre ROUX, un mur roux, Rouxel\n${adresse} noreply@${'x.fr'}\n${chemin}/x /home/vscode\nBlanc`);
-  const l = verifierDepot({ racine: d, fichiers: ['a.md'], noms: ['Roux', 'Blanc', 'Ey', null], ignorer: ['blanc'] }); assert.deepEqual(l.map((x) => [x.ligne, x.trouve]), [[1, 'ROUX'], [2, adresse], [3, chemin]]);
+  const l = verifierDepot({ racine: d, fichiers: ['a.md'], noms: ['Roux', 'Tavel', 'Ey', null], ignorer: ['tavel'] }); assert.deepEqual(l.map((x) => [x.ligne, x.trouve]), [[1, 'ROUX'], [2, adresse], [3, chemin]]);
 });
 test('crochets de Git : le contenu de l’index, l’auteur, les fichiers personnels, le message, et chaque commit pas encore envoyé', (t) => {
   const garde = { ...process.env }; for (const c of Object.keys(process.env)) if (c.startsWith('GIT_')) delete process.env[c]; t.after(() => Object.assign(process.env, garde));
   const racine = mkdtempSync(join(tmpdir(), 'cro-')), git = (...a) => execFileSync('git', a, { cwd: racine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), o = { racine, noms: ['Roux'] }, vus = (l) => l.map((x) => `${x.quoi} ${x.trouve}`), prive = ['anne', 'poste.fr'].join('@');
   git('init', '-q', '-b', 'main'); git('config', 'core.hooksPath', '/dev/null'); git('config', 'user.name', 'A'); git('config', 'user.email', '1+a@users.noreply.github.com');
-  writeFileSync(join(racine, 'a.md'), 'Paul Roux'); git('add', 'a.md'); writeFileSync(join(racine, 'a.md'), 'Paul Blanc'); assert.deepEqual(vus(controlerCommit(o).signalements), ['nom de famille Roux'], 'l’index compte, pas le dossier');
+  writeFileSync(join(racine, 'a.md'), 'Paul Roux'); git('add', 'a.md'); writeFileSync(join(racine, 'a.md'), 'Paul Tavel'); assert.deepEqual(vus(controlerCommit(o).signalements), ['nom de famille Roux'], 'l’index compte, pas le dossier');
   git('commit', '-qm', 'Un'); git('add', 'a.md'); assert.deepEqual(controlerCommit(o).signalements, []); git('commit', '-qm', 'Deux'); assert.deepEqual(vus(controlerEnvoi(o)), ['nom de famille Roux'], 'corrigé ensuite, mais resté dans l’historique');
   git('config', 'user.email', prive); writeFileSync(join(racine, 'CLAUDE.local.md'), 'x'); git('add', '-f', 'CLAUDE.local.md'); assert.deepEqual(vus(controlerCommit(o).signalements), ['fichier personnel CLAUDE.local.md', `adresse de l’auteur, visible de tous ${prive}`]);
   assert.equal(controlerCommit({ ...o, ignorer: [prive] }).signalements.length, 1); assert.deepEqual(vus(controlerMessage('Fiche de Paul Roux\n# Roux', o)), ['nom de famille Roux']);

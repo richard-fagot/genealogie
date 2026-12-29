@@ -60,13 +60,13 @@ test('oncle et tante des deux côtés : l’union passe sous la case qui gêne',
 });
 
 test('un lien trop vague ou venu d’ailleurs n’est pas dessiné', () => {
-  const r = acte('mariage', ...EPOUX, m('epouse', 'Jeanne Soulé'), m('temoin', 'Jean Dever', 'maçon', 'beau-frère de l’époux'), m('temoin', 'Luc Castéran', null, 'Frère de l’époux (témoignage de l’utilisateur)'), m('temoin', 'Paul Roux', null, 'sans parenté'));
-  assert.deepEqual(r.groupes, [{ titre: 'Témoins', personnes: ['Jean Dever, maçon, beau-frère de l’époux', 'Luc Castéran', 'Paul Roux'] }]);
+  const r = acte('mariage', ...EPOUX, m('epouse', 'Jeanne Soulé'), m('temoin', 'Jean Lestrade', 'maçon', 'beau-frère de l’époux'), m('temoin', 'Luc Castéran', null, 'Frère de l’époux (témoignage de l’utilisateur)'), m('temoin', 'Paul Roux', null, 'sans parenté'));
+  assert.deepEqual(r.groupes, [{ titre: 'Témoins', personnes: ['Jean Lestrade, maçon, beau-frère de l’époux', 'Luc Castéran', 'Paul Roux'] }]);
 });
 
 test('les noms sont ceux de l’acte ; un nom long agrandit son rang', () => {
-  const r = acte('naissance', m('enfant', 'Louis Roux'), m('pere', 'Casimir Émile Roux', null, 'Appelé « Emile » dans l’acte : prénom d’usage'), m('mere', 'Anne Fabre'));
-  assert.equal(r.personnes.find((p) => p.nom.includes('Emile')).nom, 'Emile Roux');
+  const r = acte('naissance', m('enfant', 'Louis Roux'), m('pere', 'Anselme Ulysse Roux', null, 'Appelé « Ulisse » dans l’acte : prénom d’usage'), m('mere', 'Anne Fabre'));
+  assert.equal(r.personnes.find((p) => p.nom.includes('Ulisse')).nom, 'Ulisse Roux');
   const { cases } = placer(r, (ids) => ids.length === 2 ? 78 : 44); assert.deepEqual([...cases].map((c) => c.h).sort(), [44, 78, 78]);
 });
 

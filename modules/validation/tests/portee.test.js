@@ -20,22 +20,22 @@ const photo = (a) => JSON.stringify(TABLES.map((t) => a.db.prepare(`SELECT * FRO
 
 /** Naissance de Paul, fils de Jean et de Marie. Jean est un candidat ; Marie n'a de date que par un arbre en ligne. */
 function famille(a) {
-  const x = acte(a, 'naissance', '19 janvier 1850', ['enfant', 'Paul', 'Roux'], ['pere', 'Jean', 'Roux'], ['mere', 'Marie', 'Blanc']), [p, j, m] = x.mentions;
+  const x = acte(a, 'naissance', '19 janvier 1850', ['enfant', 'Paul', 'Roux'], ['pere', 'Jean', 'Roux'], ['mere', 'Marie', 'Tavel']), [p, j, m] = x.mentions;
   const paul = personne(a, 'Paul', { faits: [{ type: 'NAISSANCE', date: '19 janvier 1850', ...sur(x.id) }], mentions: [{ id: p, confiance: 'prouve' }] });
   const jean = personne(a, 'Jean', { avis: undefined, enfants: [{ id: paul, ...sur(x.id) }], mentions: [{ id: j, confiance: 'prouve' }] });
-  const marie = personne(a, 'Marie', { nom: 'Blanc', sexe: 'F', enfants: [{ id: paul, ...sur(x.id) }], unions: [{ conjoint: jean, ...sur(x.id) }], faits: [{ type: 'NAISSANCE', date: 'vers 1820', ...indice }], mentions: [{ id: m, confiance: 'prouve' }] });
+  const marie = personne(a, 'Marie', { nom: 'Tavel', sexe: 'F', enfants: [{ id: paul, ...sur(x.id) }], unions: [{ conjoint: jean, ...sur(x.id) }], faits: [{ type: 'NAISSANCE', date: 'vers 1820', ...indice }], mentions: [{ id: m, confiance: 'prouve' }] });
   return { x: x.id, mentions: x.mentions, paul, jean, marie };
 }
 
 test('un acte validé fait entrer l’enfant et ses parents, candidat compris ; annuler rend l’état exact', () => {
   const a = neuf(), { x, paul, jean, marie } = famille(a), avant = photo(a);
   assert.deepEqual(statuts(a, paul, jean, marie), ['a_valider', 'en_cours', 'a_valider']);
-  const [l] = V.actesAValider(a); assert.deepEqual(noms(l.place), ['Jean ROUX', 'Marie BLANC', 'Paul ROUX']); assert.deepEqual([l.ajoutees, l.validees, l.doutes], [[], [], []]);
-  const r = juger(a, x, 'valide'); assert.deepEqual(noms(r.validees), ['Jean ROUX', 'Marie BLANC', 'Paul ROUX']); assert.deepEqual(statuts(a, paul, jean, marie), ['valide', 'valide', 'valide']);
+  const [l] = V.actesAValider(a); assert.deepEqual(noms(l.place), ['Jean ROUX', 'Marie TAVEL', 'Paul ROUX']); assert.deepEqual([l.ajoutees, l.validees, l.doutes], [[], [], []]);
+  const r = juger(a, x, 'valide'); assert.deepEqual(noms(r.validees), ['Jean ROUX', 'Marie TAVEL', 'Paul ROUX']); assert.deepEqual(statuts(a, paul, jean, marie), ['valide', 'valide', 'valide']);
   const t = V.lireIndividus(a); assert.equal(t.filiations.length, 2); assert.equal(t.unions.length, 1);
   assert.deepEqual(t.individus.find((i) => i.id === marie).faits, [], 'une date d’arbre en ligne n’est pas validée par l’acte');
-  assert.deepEqual(V.aValider(a), []); assert.deepEqual(V.carnetDe(a, jean).parActes, [x]); assert.deepEqual(noms(V.informations(a, x).portee.validees), ['Jean ROUX', 'Marie BLANC', 'Paul ROUX']);
-  assert.deepEqual(noms(juger(a, x, null).retirees), ['Jean ROUX', 'Marie BLANC', 'Paul ROUX']); assert.ok(photo(a) === avant, 'état d’avant');
+  assert.deepEqual(V.aValider(a), []); assert.deepEqual(V.carnetDe(a, jean).parActes, [x]); assert.deepEqual(noms(V.informations(a, x).portee.validees), ['Jean ROUX', 'Marie TAVEL', 'Paul ROUX']);
+  assert.deepEqual(noms(juger(a, x, null).retirees), ['Jean ROUX', 'Marie TAVEL', 'Paul ROUX']); assert.ok(photo(a) === avant, 'état d’avant');
 });
 test('seul l’utilisateur prouve : statut de chaque donnée, et fiche écrite qui suit', () => {
   const a = neuf(), { x, paul, marie } = famille(a), lire = (id) => readFileSync(join(a.dossier, 'fiches/individus', V.nomFiche(a, id)), 'utf8'), mots = (id) => [...lire(id).matchAll(/\*\*(Naissance|Père|Mère|Enfant|Union)\*\*.*?\((prouvé|candidat|à prouver|contesté)\)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
@@ -103,7 +103,7 @@ test('une personne rejetée ne revient pas ; une personne rattachée après coup
   juger(a, y.id, 'valide', (d) => d.cle === `mention/${y.mentions[1]}/personne`); assert.equal(statut(a, louis), 'valide'); assert.deepEqual(ligne().ajoutees, []);
 });
 test('un acte remplace un indice ; deux actes contraires font signaler la personne', () => {
-  const a = neuf(), { x, mentions, marie, paul, jean } = famille(a), y = acte(a, 'naissance', '4 juin 1822', ['enfant', 'Marie', 'Blanc']), z = acte(a, 'naissance', '9 août 1825', ['enfant', 'Marie', 'Blanc']);
+  const a = neuf(), { x, mentions, marie, paul, jean } = famille(a), y = acte(a, 'naissance', '4 juin 1822', ['enfant', 'Marie', 'Tavel']), z = acte(a, 'naissance', '9 août 1825', ['enfant', 'Marie', 'Tavel']);
   const dossier = (...l) => V.proposer(a, { id: marie, avis: 'Sûr.', preuves: 'Acte.', enfants: [{ id: paul, ...sur(x) }], unions: [{ conjoint: jean, ...sur(x) }], faits: [{ type: 'NAISSANCE', date: 'vers 1820', ...indice }, ...l.map((n) => ({ type: 'NAISSANCE', date: n === y ? '4 juin 1822' : '9 août 1825', ...sur(n.id) }))], mentions: [mentions[2], ...l.map((n) => n.mentions[0])].map((id) => ({ id, confiance: 'prouve' })) });
   const dates = () => V.dossier(a, marie).faits.map((f) => f.date);
   dossier(y, z); const avant = photo(a); juger(a, y.id, 'valide'); assert.deepEqual(dates(), ['4 juin 1822', '9 août 1825']); assert.match(V.carnetDe(a, marie).ecartes[0].motif, new RegExp(`Remplacé par l’acte A${y.id}`)); assert.equal(V.dossier(a, marie).individu.signale, null);

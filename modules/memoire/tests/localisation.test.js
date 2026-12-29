@@ -31,8 +31,8 @@ test('sans zone donnée, celle des lignes placées', async () => {
   assert.equal(englober([]), null); assert.deepEqual([[0, 0, 100, 100], [60, 5, 30, 10], [40, 45, 20, 10], [0, 80, 100, 10]].map(direZone), ['page entière', 'en haut à droite', 'au milieu', 'en bas']);
 });
 test('une vue survolée se retrouve par sa note', async () => {
-  const a = neuf(); await M.enregistrerVue(a, { registre: registre(a), numero: 7, note: 'Missue, Coulier, Dhoeghe' });
-  const r = M.chercher(a, { nom: 'coulier' }); assert.equal(r.total, 0); assert.match(r.vues[0].lieu, /vue 7/); assert.equal(M.chercher(a, { nom: 'coulier', lieu: 'Leisele' }).vues.length, 0); assert.equal(M.chercher(a, { nom: 'oulier' }).vues.length, 0);
+  const a = neuf(); await M.enregistrerVue(a, { registre: registre(a), numero: 7, note: 'Nalbert, Tormelle, Ghoorde' });
+  const r = M.chercher(a, { nom: 'tormelle' }); assert.equal(r.total, 0); assert.match(r.vues[0].lieu, /vue 7/); assert.equal(M.chercher(a, { nom: 'tormelle', lieu: 'Leisele' }).vues.length, 0); assert.equal(M.chercher(a, { nom: 'ormelle' }).vues.length, 0);
 });
 test('retirer une image garde le texte, et le fichier s\'il sert encore', async () => {
   const a = neuf(), f = join(a.dossier, 'p.png'); await sharp({ create: { width: 60, height: 60, channels: 3, background: 'white' } }).png().toFile(f);

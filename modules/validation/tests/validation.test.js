@@ -139,7 +139,7 @@ test('un acte pas encore transcrit, ni déclaré impossible à transcrire, reste
   enregistrerActe(a, { id: acte, texte: '', sans_transcription: 'page déchirée' }); assert.deepEqual(doutes(), []);
 });
 test('signatures : aucune décision périmée, les douteuses listées, décision annulable ; actes sans image signalés', async () => {
-  const a = neuf(), f = proposer(a, 'Roux'), g = proposer(a, 'Blanc'), photo = join(a.dossier, 'v.jpg'), fiche = () => readFileSync(join(a.dossier, 'fiches/individus', V.nomFiche(a, f.id)), 'utf8');
+  const a = neuf(), f = proposer(a, 'Roux'), g = proposer(a, 'Tavel'), photo = join(a.dossier, 'v.jpg'), fiche = () => readFileSync(join(a.dossier, 'fiches/individus', V.nomFiche(a, f.id)), 'utf8');
   assert.deepEqual(V.actesSansImage(a).map((x) => x.acte.id), [f.acte.id, g.acte.id]); assert.match(fiche(), /Image de l'acte non conservée/);
   assert.match([V.commandes.proposer.faire(a, { nom: 'Noir', ...base, mentions: [{ id: acte(a, 'Noir').mentions[0], confiance: 'probable' }] })].flat().join(), /IMAGE NON CONSERVÉE : A3/);
   await sharp({ create: { width: 400, height: 300, channels: 3, background: '#a00' } }).jpeg().toFile(photo);

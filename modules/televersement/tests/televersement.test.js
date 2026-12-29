@@ -53,7 +53,7 @@ test('un acte validé ensuite par l’utilisateur fait entrer les personnes, com
   assert.equal(m.carre().etat, 'valide'); assert.equal(V.dossier(a, jean).individu.statut, 'valide');
 });
 test('page de registre : la cote est reconnue, les autres actes sont transcrits ensuite, sans rattacher personne', async () => {
-  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Gensac', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Blanc', prenoms: 'Guy' }] };
+  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Gensac', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Tavel', prenoms: 'Guy' }] };
   const provenance = { site: 'AD31', depot: 'Archives de la Haute-Garonne', cote: '1E3', commune: 'Gensac', registre: 'mariages', debut: 1873, fin: 1882, vues: [{ page: 1, numero: 112 }] };
   const ex = faux((d, passage) => passage === 'acte' ? mariage(m, { autres_actes: 1, provenance }) : { actes: [autre], complet: true, suite: ['Un Roux témoin.'] }); await lire(a, ex);
   assert.deepEqual(ex.vus.map((v) => v.passage), ['acte', 'reste']); assert.equal(ex.vus[1].deja_transcrits[0].ou[0].page, 1); const [v] = vuesAvecImage(a); assert.equal(v.numero, 112); assert.equal(v.cote, '1E3'); assert.equal(v.releve, 'complet'); assert.equal(v.actes.length, 2);

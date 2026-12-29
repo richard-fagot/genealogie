@@ -9,14 +9,14 @@ import { enregistrerActe } from '../../memoire/contrat.js';
 import * as V from '../contrat.js';
 
 const TOUS = ['valide', 'a_valider', 'en_cours'];
-const TEXTE = 'Le 19 janvier 1850 est né Paul, fils de Jean Roux, âgé de trente ans, laboureur, et de Marie Blanc son épouse. Témoin : Luc Noir.';
+const TEXTE = 'Le 19 janvier 1850 est né Paul, fils de Jean Roux, âgé de trente ans, laboureur, et de Marie Tavel son épouse. Témoin : Luc Noir.';
 /** Paul, ses parents, et un témoin sans fiche. La fiche du père en dit plus que l'acte. */
 function famille() {
-  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'aff-'))), x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Paul', nom: 'Roux' }, { role: 'pere', prenoms: 'Jean', nom: 'Roux', age: '30 ans' }, { role: 'mere', prenoms: 'Marie Josianne', nom: 'Blanc' }, { role: 'temoin', prenoms: 'Luc', nom: 'Noir' }] });
+  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'aff-'))), x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Paul', nom: 'Roux' }, { role: 'pere', prenoms: 'Jean', nom: 'Roux', age: '30 ans' }, { role: 'mere', prenoms: 'Marie Josianne', nom: 'Tavel' }, { role: 'temoin', prenoms: 'Luc', nom: 'Noir' }] });
   const sur = { confiance: 'prouve', sources: [x.id] }, base = { nom: 'Roux', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.' }, cite = (n) => [{ id: x.mentions[n], confiance: 'prouve' }];
   const paul = V.proposer(a, { ...base, prenoms: 'Paul', faits: [{ type: 'NAISSANCE', date: '19 janvier 1850', ...sur }], mentions: cite(0) }).id;
   const pere = { ...base, prenoms: 'Jean Baptiste', faits: [{ type: 'NAISSANCE', date: 'vers 1820', ...sur }], enfants: [{ id: paul, ...sur }], mentions: cite(1) }, jean = V.proposer(a, pere).id;
-  const marie = V.proposer(a, { ...base, nom: 'Blanc', sexe: 'F', prenoms: 'Marie', enfants: [{ id: paul, ...sur }], unions: [{ conjoint: jean, ...sur }], mentions: cite(2) }).id;
+  const marie = V.proposer(a, { ...base, nom: 'Tavel', sexe: 'F', prenoms: 'Marie', enfants: [{ id: paul, ...sur }], unions: [{ conjoint: jean, ...sur }], mentions: cite(2) }).id;
   return { a, n: x.id, mentions: x.mentions, paul, jean, marie, pere };
 }
 const lire = ({ a, n }) => V.informations(a, n), toutes = (f) => lire(f).groupes.flatMap((g) => g.donnees), bloc = (f, id) => lire(f).groupes.find((g) => g.individu === id);
@@ -29,7 +29,7 @@ test('le bloc porte le nom de la fiche ; l’acte garde ses mots et son nom', ()
   assert.equal(lire(f).groupes.at(-1).nom, 'Luc Noir'); assert.equal(lire(f).groupes.at(-1).individu, null);
 });
 test('un lien se lit chez les deux, se juge une fois', () => {
-  const f = famille(), dire = (id) => bloc(f, id).donnees.filter((d) => /^(lien|union)/.test(d.cle)).map((d) => `${d.libelle} ${d.texte}`); assert.deepEqual(dire(f.paul), ['Fils de Jean Baptiste ROUX', 'Fils de Marie BLANC']); assert.deepEqual(dire(f.jean), ['Époux de Marie BLANC', 'Père de Paul ROUX']); assert.deepEqual(dire(f.marie), ['Épouse de Jean Baptiste ROUX', 'Mère de Paul ROUX']);
+  const f = famille(), dire = (id) => bloc(f, id).donnees.filter((d) => /^(lien|union)/.test(d.cle)).map((d) => `${d.libelle} ${d.texte}`); assert.deepEqual(dire(f.paul), ['Fils de Jean Baptiste ROUX', 'Fils de Marie TAVEL']); assert.deepEqual(dire(f.jean), ['Époux de Marie TAVEL', 'Père de Paul ROUX']); assert.deepEqual(dire(f.marie), ['Épouse de Jean Baptiste ROUX', 'Mère de Paul ROUX']);
   const total = lire(f).total, l = toutes(f).find((d) => d.cle.startsWith('lien/')); V.verifier(f.a, f.n, [{ cle: l.cle, valeur: l.valeur, decision: 'valide' }]);
   assert.equal(toutes(f).filter((d) => d.cle === l.cle && d.etat === 'valide').length, 2); assert.deepEqual([lire(f).valides, lire(f).total], [1, total]);
   assert.deepEqual(V.lireIndividus(f.a).filiations, [], 'un lien n’attribue personne'); juger(f, 'valide', (d) => /personne$/.test(d.cle)); assert.equal(V.lireIndividus(f.a).filiations.length, 1);

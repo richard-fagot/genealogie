@@ -14,7 +14,7 @@ const lien = (id, role) => ({ id, role, confiance: 'probable', sources: ['souven
 function monter(temoins, { type = 'mariage', roles = ['epoux', 'epouse'] } = {}) {
   const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'ent-'))), P = (prenoms, nom, sexe, plus) => V.completer(a, { nom, prenoms, sexe, ...plus });
   const zoe = V.declarer(a, { origine: 'famille:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' }), jean = P('Jean', 'Roux', 'M', { enfants: [lien(zoe, 'pere')] }), anne = P('Anne', 'Vidal', 'F', { enfants: [lien(zoe, 'mere')] });
-  const pere = P('Louis', 'Vidal', 'M', { enfants: [lien(anne, 'pere')] }), mere = P('Rose', 'Blanc', 'F', { enfants: [lien(anne, 'mere')] });
+  const pere = P('Louis', 'Vidal', 'M', { enfants: [lien(anne, 'pere')] }), mere = P('Rose', 'Tavel', 'F', { enfants: [lien(anne, 'mere')] });
   const x = enregistrerActe(a, { type, date: '3 mai 1875', lieu: 'Gensac', texte: 'en présence de témoins', lecture: 'complete', mentions: [{ role: roles[0], nom: 'Roux', prenoms: 'Jean' }, ...(roles[1] ? [{ role: roles[1], nom: 'Vidal', prenoms: 'Anne' }] : []), ...temoins.map((t) => ({ role: 'temoin', ...t }))] });
   V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] }); if (roles[1]) V.completer(a, { id: anne, mentions: [{ id: x.mentions[1], confiance: 'prouve' }] });
   const de = (id) => Object.fromEntries((pistes(a).find((p) => p.id === id)?.pistes ?? []).map((p) => [p.nom, p.force])); return { a, zoe, jean, anne, pere, mere, acte: x.id, m: x.mentions, de };
@@ -22,16 +22,16 @@ function monter(temoins, { type = 'mariage', roles = ['epoux', 'epouse'] } = {})
 
 test('la parenté se lit dans la note ou dans le rôle, et rien d\'autre ne passe pour un lien', () => {
   const lire = (note, role = 'temoin') => { const r = parenteDite({ role, note }); return r && [r.lien, r.cible, r.cote]; };
-  assert.deepEqual([lire('oncle paternel de l\'épouse, Gensac'), lire('sœur de l’épouse'), lire('beau-frère de l’époux'), lire('bel oncle de l\'époux, ne sait signer'), lire('gendre du défunt'), lire('« Blanc », grand-mère de l’enfant ; ne sait signer')],
+  assert.deepEqual([lire('oncle paternel de l\'épouse, Gensac'), lire('sœur de l’épouse'), lire('beau-frère de l’époux'), lire('bel oncle de l\'époux, ne sait signer'), lire('gendre du défunt'), lire('« Tavel », grand-mère de l’enfant ; ne sait signer')],
     [['oncle', 'epouse', 'pere'], ['frere', 'epouse', null], ['beau-frere', 'epoux', null], ['bel-oncle', 'epoux', null], ['gendre', 'defunt', null], ['grand-parent', 'enfant', null]]);
   assert.deepEqual([lire('non parent')[0], lire('ami, sans parenté des époux')[0]], ['aucun', 'aucun']); assert.deepEqual(lire(null, 'frere, temoin'), ['frere', null, null]);
-  assert.deepEqual([lire('frère', 'declarant'), lire('cousin germain, ne sait signer'), lire(null, 'beau-frere')], [['frere', null, null], ['cousin', null, null], ['beau-frere', null, null]]); assert.equal(parenteDite({ role: 'temoin', note: '« Blanc », oncle paternel de l’épouse, Gensac' }).bref, 'oncle paternel de l’épouse');
+  assert.deepEqual([lire('frère', 'declarant'), lire('cousin germain, ne sait signer'), lire(null, 'beau-frere')], [['frere', null, null], ['cousin', null, null], ['beau-frere', null, null]]); assert.equal(parenteDite({ role: 'temoin', note: '« Tavel », oncle paternel de l’épouse, Gensac' }).bref, 'oncle paternel de l’épouse');
   for (const n of ['fils de cultivateur', 'Fils de Thérèse Roux, marraine', 'ne sait signer', 'femme de Joannes', null]) assert.equal(lire(n), null, n);
 });
 test('un frère ou un oncle du même nom débloque l\'ascendant sans parents ; qui a ses parents n\'est pas bloqué', () => {
-  const m = monter([{ nom: 'Roux', prenoms: 'Guy', age: '40 ans', note: 'frère de l’époux' }, { nom: 'Vidal', prenoms: 'Marc', note: 'oncle de l’épouse' }, { nom: 'Blanc', prenoms: 'Eloi', note: 'oncle maternel de l’épouse' }, { nom: 'Petit', prenoms: 'Luc', note: 'oncle de l’épouse' }, { nom: 'Vidal', prenoms: 'Paul', note: 'cousin de l’épouse' }]);
+  const m = monter([{ nom: 'Roux', prenoms: 'Guy', age: '40 ans', note: 'frère de l’époux' }, { nom: 'Vidal', prenoms: 'Marc', note: 'oncle de l’épouse' }, { nom: 'Tavel', prenoms: 'Eloi', note: 'oncle maternel de l’épouse' }, { nom: 'Petit', prenoms: 'Luc', note: 'oncle de l’épouse' }, { nom: 'Vidal', prenoms: 'Paul', note: 'cousin de l’épouse' }]);
   assert.deepEqual(m.de(m.jean), { 'Guy Roux': 'forte' }); assert.deepEqual(m.de(m.anne), {}, 'ses deux parents sont connus');
-  assert.deepEqual(m.de(m.pere), { 'Marc Vidal': 'forte', 'Paul Vidal': 'moyenne', 'Luc Petit': 'faible' }); assert.deepEqual(m.de(m.mere), { 'Eloi Blanc': 'forte', 'Luc Petit': 'faible' });
+  assert.deepEqual(m.de(m.pere), { 'Marc Vidal': 'forte', 'Paul Vidal': 'moyenne', 'Luc Petit': 'faible' }); assert.deepEqual(m.de(m.mere), { 'Eloi Tavel': 'forte', 'Luc Petit': 'faible' });
   assert.equal(pistes(m.a).find((p) => p.id === m.jean).pistes[0].naissance, 1835);
 });
 test('même nom sans lien dit : piste faible ; « sans parenté » : aucune ; enfant hors lignée : moyenne', () => {

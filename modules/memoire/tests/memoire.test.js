@@ -27,7 +27,7 @@ test('compléter un acte garde ses mentions ; le relever deux fois est signalé'
   const acte = { type: 'naissance', sans_localisation: 'essai', vues: [v], mentions: [{ nom: 'Roux', prenoms: 'Jean' }] };
   const { id, mentions } = M.enregistrerActe(a, acte);
   assert.throws(() => M.enregistrerActe(a, acte), /déjà relevé/);
-  M.enregistrerActe(a, { id, texte: 'suite', lecture: 'complete', mentions: [{ id: mentions[0], metier: 'meunier' }, { nom: 'Blanc' }] });
+  M.enregistrerActe(a, { id, texte: 'suite', lecture: 'complete', mentions: [{ id: mentions[0], metier: 'meunier' }, { nom: 'Tavel' }] });
   assert.equal(M.lireActe(a, id).mentions.length, 2);
   assert.equal(M.chercher(a, { texte: 'meunier' }).total, 1);
   assert.equal(M.etatRegistre(a, r).vues[0].releve, 'partiel');
@@ -92,7 +92,7 @@ test('issue d\'une recherche : incomplète jamais « déjà faite », remplaceme
 });
 test('signature : recadrée, rattachée à la mention, à décider de nouveau si elle change', async () => {
   const { d, a } = neuf(); await image(join(d, 'v.jpg'), 400, 300);
-  const v = (await M.enregistrerVue(a, { fichier: join(d, 'v.jpg') })).id, { id, mentions: [m] } = M.enregistrerActe(a, { type: 'naissance', sans_localisation: 'essai', vues: [v], mentions: [{ nom: 'Roux', role: 'pere' }] }), autre = M.enregistrerActe(a, { type: 'deces', mentions: [{ nom: 'Blanc' }] });
+  const v = (await M.enregistrerVue(a, { fichier: join(d, 'v.jpg') })).id, { id, mentions: [m] } = M.enregistrerActe(a, { type: 'naissance', sans_localisation: 'essai', vues: [v], mentions: [{ nom: 'Roux', role: 'pere' }] }), autre = M.enregistrerActe(a, { type: 'deces', mentions: [{ nom: 'Tavel' }] });
   const s = { acte: id, vue: v, zone: [10, 50, 20, 10], lu: 'Roux', role: 'père', mention: m, confiance: 'prouve', raison: 'Nom lisible.' }, n = await M.enregistrerSignature(a, s), lue = () => M.lireActe(a, id).vues[0].signatures;
   assert.equal(lue().length, 1); assert.equal(lue()[0].mention_id, m); const i = await sharp(join(a.dossier, lue()[0].image)).metadata(); assert.deepEqual([i.width, i.height], [79, 29]);
   M.statuerSignature(a, n, 'valide'); assert.equal(await M.enregistrerSignature(a, s), n); assert.equal(lue()[0].statut, 'valide', 'même contenu : la décision reste');

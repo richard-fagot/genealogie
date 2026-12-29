@@ -102,9 +102,10 @@ suivre('recherches_individus', {
 suivre('recherches_elements', { rang: 41, toujours: true, champs: { element: ['Acte visé', enMots], individu_id: ['Pour', (v, o) => o.nom('individu', v)] }, titre: recherche, cibles: (x) => ({ individus: [x.individu_id] }), dire: (l, o) => o.de('recherches').length ? null : 'but d’une recherche précisé' });
 suivre('recherches_sans_personne', { rang: 42, champs: { raison: 'Sans personne' }, titre: recherche, cibles: () => ({}), dire: muet });
 suivre('recherches_sans_element', { rang: 43, champs: { raison: 'Sans acte visé' }, titre: recherche, cibles: () => ({}), dire: (l, o) => o.de('recherches').length ? null : 'but d’une recherche précisé' });
-const RUBRIQUE = { nom: 'nom', prenoms: 'prénoms', naissance: 'naissance', bapteme: 'baptême', deces: 'décès', inhumation: 'inhumation' }, NATURE = { choix: 'valeur retenue', doute: 'doute', justification: 'justification' };
-suivre('arbitrages', {
-  rang: 5, cibles: (x) => ({ individus: [x.individu_id] }), cle: (x) => [x.sujet, x.auteur, x.nature], champs: { valeur: ['Valeur', (v) => String(v).split('\n').map((l) => l.split('|').filter(Boolean).join(', ')).join(' ; ')], texte: 'Justification' },
-  titre: (x, o) => { const [q, r, d] = x.sujet.split('/'); return `${o.nom('individu', x.individu_id)}, ${/^(lien|union)$/.test(q) ? 'lien de parenté' : RUBRIQUE[r] ?? [enMots(r), d].filter(Boolean).join(' ')}`; },
-  dire: (l) => ['choix', 'doute', 'justification'].flatMap((n) => { const m = l.filter((x) => (x.apres ?? x.avant).nature === n); return [m.some((x) => x.apres) && `${NATURE[n]} ${n === 'doute' ? 'posé' : 'enregistrée'}`, m.some((x) => !x.apres) && `${NATURE[n]} ${n === 'doute' ? 'levé' : 'annulée'}`]; }),
+const RUBRIQUE = { nom: 'nom', prenoms: 'prénoms', naissance: 'naissance', bapteme: 'baptême', deces: 'décès', inhumation: 'inhumation' },
+  NATURE = { justification: 'justification enregistrée', choix: 'valeur retenue enregistrée', saisie: 'valeur retenue, saisie par l’utilisateur', doute: 'doute posé', choix_annule: 'valeur retenue annulée', doute_leve: 'doute levé' };
+suivre('justifications', {
+  rang: 5, cibles: (x) => ({ individus: [x.individu_id] }), champs: { valeur: ['Valeur', (v) => String(v).split('\n').map((l) => l.split('|').filter(Boolean).join(', ')).join(' ; ')], texte: 'Justification' },
+  titre: (x, o) => { const [q, r, d] = x.sujet.split('/'); return `${o.nom('individu', x.individu_id)}, ${/^(lien|union)$/.test(q) ? 'lien de parenté' : [RUBRIQUE[r] ?? enMots(r), d].filter(Boolean).join(' ')}`; },
+  dire: (l) => l.map((x) => NATURE[x.apres.nature]),
 });

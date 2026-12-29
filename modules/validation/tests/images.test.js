@@ -22,7 +22,7 @@ async function jeu() {
 const proposer = (a, x, nom, plus = {}) => V.proposer(a, { nom, prenoms: 'Pierre', sexe: 'M', mentions: [{ id: x.acte.mentions[0], confiance: 'prouve' }], ...plus });
 
 test('l\'image d\'un candidat reste ; une page étrangère et complète part, avec son double du dépôt', async () => {
-  const { a, depot, page } = await jeu(), sien = await page(1, 'Bagot'), autre = await page(2, 'Roux'), inacheve = await page(3, 'Blanc', { releve: 'partiel' }); proposer(a, sien, 'Bagot');
+  const { a, depot, page } = await jeu(), sien = await page(1, 'Bagot'), autre = await page(2, 'Roux'), inacheve = await page(3, 'Tavel', { releve: 'partiel' }); proposer(a, sien, 'Bagot');
   copyFileSync(autre.f, join(depot, 'b.png')); copyFileSync(autre.f, join(depot, 'recherches', 'b.png'));
   const vue = join(a.dossier, M.lireVue(a, autre.v).image), e = V.etatImages(a); assert.deepEqual(e.map((x) => [x.famille, x.manque.length]), [[true, 0], [false, 0], [false, 1]]);
   const liste = await V.purgerImages(a, { depot }); assert.deepEqual(liste.images.map((x) => x.id), [autre.v]); assert.ok(liste.images[0].double); assert.ok(existsSync(vue), 'sans confirmer, rien ne bouge');

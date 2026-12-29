@@ -1,5 +1,6 @@
-// Quelle valeur retenir quand plusieurs actes ne disent pas la même chose (décision 029) : l’utilisateur, puis Claude, puis une règle fixe.
+// Quelle valeur retenir quand plusieurs actes ne disent pas la même chose : l’utilisateur, puis Claude, puis une règle fixe. Et le fil des justifications de chaque donnée (décisions 029 et 031).
 import './schema.js';
+import { transaction } from '../../../commun/base.js';
 import { afficherDate, lireDate } from '../../../commun/dates.js';
 import { plat } from '../../../commun/noms.js';
 import { geste } from '../../audit/contrat.js';
@@ -8,22 +9,39 @@ import { cleLien, cleUnion, valeurFait, verifDe } from './verifications.js';
 
 /** Une seule valeur est vraie : naissance, baptême, décès, inhumation. Un métier ou un domicile, lui, s'ajoute. */
 export const VITAUX = { NAISSANCE: 'naissance', BAPTEME: 'bapteme', DECES: 'deces', INHUMATION: 'inhumation' };
+export const DIT = 'Dit par l’utilisateur';
 const NOMS = ['nom', 'prenoms'], TYPE = Object.fromEntries(Object.entries(VITAUX).map(([t, r]) => [r, t]));
 /** L'acte de l'événement même, puis celui qui le dit de près. */
 const PROPRE = { NAISSANCE: [/naissance/i, /bapt/i], BAPTEME: [/bapt/i, /naissance/i], DECES: [/d[ée]c[èe]s/i, /s[ée]pult|inhum/i], INHUMATION: [/s[ée]pult|inhum/i, /tombe/i] };
 const tous = (a, sql, ...p) => a.db.prepare(sql).all(...p);
 const refus = (code, texte) => Object.assign(new Error(texte), { code });
 
-/** Le sujet d'un choix ou d'un doute : stable quand le dossier est réécrit. Un lien n'en a qu'un, le même sur les deux fiches. */
+/**
+ * Le sujet d'une donnée : stable quand le dossier est réécrit. Un lien, ou un fait de couple, n'en a qu'un, le même sur les deux fiches.
+ * @param {string|object|null} qui identifiant d'une personne, ou couple pour un fait de couple
+ */
 export function sujetDe(qui, f) {
   if (f.enfant) return cleLien(f); if ('a' in f) return cleUnion(f);
   const reste = { METIER: () => plat(f.valeur), RESIDENCE: () => plat(`${f.lieu ?? ''} ${f.valeur ?? ''}`) }[f.type];
+  if (qui && typeof qui === 'object') qui = cleUnion(qui);
   return VITAUX[f.type] ? `${qui}/${VITAUX[f.type]}` : `${qui}/${f.type}/${reste ? reste() : plat(valeurFait(f))}`;
 }
-/** @returns {Map<string, object>} « sujet|auteur|nature » → ligne */
-export const lireArbitrages = (a) => new Map(tous(a, 'SELECT * FROM arbitrages').map((x) => [`${x.sujet}|${x.auteur}|${x.nature}`, x]));
+/**
+ * L'état de chaque donnée, tiré de son fil : on ne fait qu'y ajouter, la dernière entrée l'emporte.
+ * @returns {Map<string, {choix:{Utilisateur?:object, Claude?:object}, doute:object|null, fil:object[]}>} par sujet, fil du plus ancien au plus récent
+ */
+export function lireArbitrages(a) {
+  if (tous(a, "SELECT 1 FROM sqlite_master WHERE name='arbitrages'").length) throw new Error(`Arbre ${a.nom} : justifications à reprendre avant tout. Lance ./gen --arbre ${a.nom} validation reprendre-justifications --confirmer`);
+  const m = new Map();
+  for (const x of tous(a, 'SELECT * FROM justifications ORDER BY id')) {
+    let s = m.get(x.sujet); if (!s) m.set(x.sujet, s = { choix: {}, doute: null, fil: [] }); s.fil.push(x);
+    if (x.nature === 'choix' || x.nature === 'saisie') s.choix[x.auteur] = x; else if (x.nature === 'choix_annule') delete s.choix[x.auteur]; else if (x.nature === 'doute') s.doute = x; else if (x.nature === 'doute_leve') s.doute = null;
+  }
+  return m;
+}
+const choixDe = (arb, sujet) => { const c = arb.get(sujet)?.choix; return c?.Utilisateur ?? c?.Claude; };
 /** Le nom que l’utilisateur, sinon Claude, a retenu. Il s'applique à la lecture : la base garde celui d'avant. */
-export const nomChoisi = (arb, id, champ) => (arb.get(`${id}/${champ}|Utilisateur|choix`) ?? arb.get(`${id}/${champ}|Claude|choix`))?.valeur;
+export const nomChoisi = (arb, id, champ) => choixDe(arb, `${id}/${champ}`)?.valeur;
 export const appliquerNoms = (arb, i) => { if (arb.size) for (const c of NOMS) { const v = nomChoisi(arb, i.id, c); if (v != null) i[c] = v; } return i; };
 
 const largeur = (f) => { const d = f.date && lireDate(f.date); if (!d) return Infinity; const l = d.max - d.min; return Number.isFinite(l) ? l : 1e9; };
@@ -37,38 +55,52 @@ const CRITERES = [
 ];
 const comparer = (type) => (x, y) => { for (const [, g] of CRITERES) { const d = g(x, type) - g(y, type); if (d) return d; } return 0; };
 
+/** Empreinte des valeurs en présence : ce que Claude a écrit pour d'autres valeurs ne vaut plus. */
+const enPresence = (l) => l.map(valeurFait).sort().join('\n');
+/** La valeur telle qu'en base, même quand un autre lieu a été retenu. */
+const brute = (f) => f.brute ?? valeurFait(f);
 /**
- * Place en premier la valeur retenue de chaque fait unique, et marque « retenu ». Une valeur saisie par l’utilisateur, ou disparue des actes depuis son choix, devient un fait sans acte.
+ * Place en premier la valeur retenue de chaque fait unique, et marque « retenu ». Une valeur saisie par l’utilisateur, ou disparue des actes depuis son choix, devient un fait sans acte. Un lieu choisi remplace celui de la valeur retenue, sans toucher à sa date.
  * @param {Map} arb rendu par lireArbitrages
+ * @param {(i:object, rubrique:string)=>string} presence valeurs en présence dans tout l'arbre, même si la lecture est partielle
  */
-export function retenir(a, arb, i) {
-  const type = (n) => lireActe(a, n)?.type;
+export function retenir(a, arb, i, presence) {
+  const type = (n) => lireActe(a, n)?.type; i.presence = {};
   for (const [t, r] of Object.entries(VITAUX)) {
-    const places = i.faits.flatMap((f, n) => f.type === t ? [n] : []), choix = ['Utilisateur', 'Claude'].map((q) => arb.get(`${i.id}/${r}|${q}|choix`)).filter(Boolean); if (!places.length && !choix.length) continue;
-    const l = places.map((n) => i.faits[n]); if (l.length > 1) l.sort(comparer(type));
+    const places = i.faits.flatMap((f, n) => f.type === t ? [n] : []), l = places.map((n) => i.faits[n]), c = arb.get(`${i.id}/${r}`)?.choix ?? {}; i.presence[r] = enPresence(l);
+    const choix = [c.Utilisateur, c.Claude && (c.Claude.presence == null || c.Claude.presence === presence(i, r)) ? c.Claude : null].filter(Boolean); if (!l.length && !choix.length) continue;
+    if (l.length > 1) l.sort(comparer(type));
     for (const c of choix) {
       let f = l.find((x) => valeurFait(x) === c.valeur);
-      if (!f && c.auteur === 'Utilisateur') { const [date, lieu, valeur] = c.valeur.split('|').map((v) => v || null); f = { type: t, date, lieu, valeur, confiance: 'declare', statut: 'valide', note: null, sources: [{ libelle: 'Dit par l’utilisateur' }] }; l.push(f); }
+      if (!f && c.auteur === 'Utilisateur') { const [date, lieu, valeur] = c.valeur.split('|').map((v) => v || null); f = { type: t, date, lieu, valeur, confiance: 'declare', statut: 'valide', note: null, sources: [{ libelle: DIT }] }; l.push(f); }
       if (!f) continue;
       l.splice(l.indexOf(f), 1); l.unshift(f); f.par = c.auteur; break;
     }
     l.forEach((f, n) => { f.retenu = !n; });
+    const lieu = choixDe(arb, `${i.id}/${r}/lieu`); if (lieu && l.length) { l[0].brute = valeurFait(l[0]); l[0].lieuBrut = l[0].lieu; l[0].lieu = lieu.valeur; }
     const reste = l.slice(places.length); places.forEach((n, k) => { i.faits[n] = l[k]; }); i.faits.push(...reste);
   }
 }
-export const enDoute = (arb, sujet) => arb.has(`${sujet}|Utilisateur|doute`);
 
 const dire = (f) => [afficherDate(f.date), f.lieu, f.valeur].filter(Boolean).join(', ') || 'sans précision';
-/** « Vers 1842, dans l'acte A335 ». */
+/** « Vers 1842, dans l'acte A12 ». */
 const citer = (a, f) => { const l = [...new Set(f.sources.filter((s) => s.acte).map((s) => s.acte))]; return l.length ? l.map((n) => `${lireActe(a, n)?.type?.replace(/_/g, ' ') ?? 'acte'} A${n}`).join(', ') : [...new Set(f.sources.map((s) => s.libelle))].join(', ') || 'sans acte'; };
 function parRegle(a, l) {
-  const [f, ...autres] = l, type = (n) => lireActe(a, n)?.type;
-  if (!autres.length) return `Seule valeur connue : ${citer(a, f)}.`;
-  return `${autres.map((g) => { const c = CRITERES.find(([, v]) => v(f, type) !== v(g, type))?.[0] ?? 'à égalité, premier enregistré'; return `Retenu plutôt que « ${dire(g)} » (${citer(a, g)}) : ${c}`; }).join('. ')}.`;
+  const [f, ...autres] = l, type = (n) => lireActe(a, n)?.type; if (!autres.length) return 'Règle automatique : seule valeur connue';
+  return `Règle automatique : ${[...new Set(autres.map((g) => CRITERES.find(([, v]) => v(f, type) !== v(g, type))?.[0] ?? 'à égalité, premier enregistré'))].join(', ')}`;
 }
-/** Empreinte des valeurs en présence : une justification écrite pour d'autres valeurs ne vaut plus. */
-const enPresence = (l) => l.map(valeurFait).sort().join('\n');
 const opposees = (l) => { const d = l.filter((f) => f.date).map((f) => lireDate(f.date)); return d.length > 1 && Math.max(...d.map((x) => x.min)) > Math.min(...d.map((x) => x.max)); };
+
+const lieuBrut = (f) => f.brute ? f.lieuBrut : f.lieu, morceaux = (t) => t.split(/[,()]/).map(plat).filter(Boolean);
+/** « Gensac » et « Gensac, Gironde » : le même lieu, écrit autrement. */
+const memeLieu = (x, y) => { const [p, q] = [morceaux(x), morceaux(y)].sort((s, u) => s.length - u.length); return p.every((m) => q.includes(m)); };
+/** Lieux d'un même événement, s'ils se contredisent ou si l'un d'eux a été choisi ; sinon null. */
+function lieuxDe(a, l, choisi) {
+  const m = new Map(); for (const f of l) { const v = lieuBrut(f); if (v) m.set(v, [...(m.get(v) ?? []), f]); }
+  const noms = [...m.keys()]; if (!choisi && !noms.some((x) => noms.some((y) => !memeLieu(x, y)))) return null;
+  if (choisi && !m.has(choisi.valeur)) m.set(choisi.valeur, []);
+  return [...m].map(([v, f]) => ({ valeur: v, texte: v, source: f.length ? [...new Set(f.map((x) => citer(a, x)))].join(', ') : DIT, retenu: v === l[0]?.lieu }));
+}
 
 /** Valeurs que l’utilisateur peut retenir pour un nom : l'actuel, puis ceux des actes. */
 function valeursNom(a, i, champ) {
@@ -78,60 +110,76 @@ function valeursNom(a, i, champ) {
   return [...m].map(([valeur, actes]) => ({ valeur, texte: valeur, source: [...actes].map((n) => `A${n}`).join(', '), retenu: valeur === i[champ] }));
 }
 /**
- * Pour la fiche locale : ce qui est retenu, pourquoi, les autres valeurs, et les doutes de l’utilisateur.
+ * Pour la fiche locale : ce qui est retenu et par qui, les autres valeurs, le doute en cours et le fil, du plus récent au plus ancien.
  * @param {object} i personne lue par lireIndividus ; ecrits : ses mentions
- * @returns {Object<string, {valeurs?, par?, texte?, regle?, doute?}>} par sujet
+ * @returns {Object<string, {valeurs?, par?, regle?, doute?:string, fil:{auteur, nature, texte, le, caduque?}[]}>} par sujet ; un lien ou un métier sans rien n'y est pas
  */
 export function arbitragesDe(a, i, arb = lireArbitrages(a)) {
-  const r = {}, suite = (s) => { const c = ['Utilisateur', 'Claude'].map((q) => arb.get(`${s}|${q}|choix`)).find(Boolean), j = arb.get(`${s}|Claude|justification`), d = arb.get(`${s}|Utilisateur|doute`); return { c, j, base: { ...(c && { par: c.auteur, texte: c.texte }), ...(d && { doute: d.texte }) } }; };
-  for (const n of NOMS) { const s = `${i.id}/${n}`, { base, j } = suite(s); const l = valeursNom(a, i, n), tenu = l.find((v) => v.retenu); r[s] = { ...base, valeurs: l, regle: base.par === 'Utilisateur' || !tenu ? null : tenu.source ? `Écrit ainsi dans ${tenu.source}.` : 'Aucun acte ne l’écrit exactement ainsi.', ...(j && !base.par && { par: 'Claude', texte: j.texte }) }; }
+  const caduque = (x, champ) => x.auteur === 'Claude' && x.presence != null && champ in i.presence && x.presence !== i.presence[champ];
+  const suivi = (s) => { const x = arb.get(s), champ = s.split('/')[1], enCours = x?.doute; return { ...(enCours && { doute: enCours.texte }), fil: (x?.fil ?? []).map((e) => ({ auteur: e.auteur, nature: e.nature, le: e.le, texte: e === enCours ? null : e.texte, ...(s === `${i.id}/${champ}` && caduque(e, champ) && { caduque: true }) })).reverse() }; };
+  const r = {}, ici = (s) => s.startsWith(`${i.id}/`) || (/^(lien|union)\//.test(s) && s.includes(i.id)); for (const s of arb.keys()) if (ici(s)) r[s] = suivi(s);
+  for (const n of NOMS) { const s = `${i.id}/${n}`, c = choixDe(arb, s); r[s] = { ...suivi(s), valeurs: valeursNom(a, i, n).map((v) => ({ ...v, source: v.source || (c?.nature === 'saisie' && v.valeur === c.valeur ? DIT : '') })), ...(c ? { par: c.auteur } : { regle: 'Valeur enregistrée' }) }; }
   for (const [t, nom] of Object.entries(VITAUX)) {
-    const s = `${i.id}/${nom}`, l = i.faits.filter((f) => f.type === t), { c, j, base } = suite(s); if (!l.length) { r[s] = { ...base, valeurs: [] }; continue; }
-    const tenu = c && l[0].par === c.auteur, vaut = j && j.valeur === enPresence(l);
-    r[s] = { ...(base.doute && { doute: base.doute }), valeurs: l.map((f) => ({ valeur: valeurFait(f), texte: dire(f), source: citer(a, f), retenu: f.retenu })), ...(tenu ? { par: c.auteur, texte: c.texte } : vaut ? { par: 'Claude', texte: j.texte } : {}), regle: tenu && c.auteur === 'Utilisateur' ? null : parRegle(a, l) };
+    const s = `${i.id}/${nom}`, l = i.faits.filter((f) => f.type === t); if (!l.length) continue;
+    const choisi = choixDe(arb, `${s}/lieu`), lieux = lieuxDe(a, l, choisi), [f] = l;
+    // Lieux divergents : la même date avec un autre lieu n'est pas une autre date.
+    r[s] = { ...suivi(s), valeurs: l.filter((g) => g === f || !lieux || g.date !== f.date || g.valeur !== f.valeur).map((g) => ({ valeur: brute(g), texte: g === f && lieux ? dire({ ...g, lieu: null }) : dire(g), source: citer(a, g), retenu: g.retenu })), ...(f.par ? { par: f.par } : { regle: parRegle(a, l) }) };
+    if (lieux) r[`${s}/lieu`] = { ...suivi(`${s}/lieu`), valeurs: lieux, ...(choisi ? { par: choisi.auteur } : { regle: 'Valeur enregistrée avec la date retenue' }) };
   }
-  for (const x of arb.values()) if (x.nature === 'doute' && x.individu_id === i.id && !r[x.sujet]) r[x.sujet] = { doute: x.texte };
-  for (const x of arb.values()) if (x.nature === 'doute' && /^(lien|union)\//.test(x.sujet) && x.sujet.includes(i.id)) r[x.sujet] = { doute: x.texte };
   return r;
 }
 
-/** Le sujet doit appartenir à cette personne : sa fiche, ou un lien qui la nomme. */
-function controler(i, sujet) {
-  const s = String(sujet ?? ''), [tete, reste] = s.split('/');
-  if (tete === i.id && reste) return s; if (/^(lien|union)$/.test(tete) && s.includes(i.id)) return s;
+/** Ce que vise un geste : une donnée à valeur unique (nom, événement, lieu d'un événement), ou null pour un lien, un métier… qui s'ajoutent. */
+function viser(i, sujet) {
+  const s = String(sujet ?? ''), [tete, champ, reste, ...trop] = s.split('/'), connu = i.id === tete && !trop.length;
+  if (connu && !reste && (NOMS.includes(champ) || TYPE[champ])) return { s, champ, genre: TYPE[champ] ? 'fait' : 'nom' };
+  if (connu && reste === 'lieu' && TYPE[champ]) return { s, champ, genre: 'lieu' };
+  if (i.sujets.has(s)) return { s, champ, genre: null };
   throw refus('invalide', 'Cette donnée n’est pas sur la fiche de cette personne.');
 }
 /**
- * Un geste sur la valeur finale. choisir : une valeur en présence ; saisir : une autre, avec une phrase ; douter ; annuler (choix ou doute).
- * @param {object} i personne lue par lireIndividus, avec « ecrits »
+ * Un geste, donc une entrée de plus dans le fil. justifier : une phrase, qui ne décide de rien ; choisir : une valeur en présence ; saisir : une autre, avec une phrase ; douter ; annuler (choix ou doute).
+ * @param {object} i personne lue par lireIndividus, avec « ecrits » et « sujets »
  */
 export function arbitrer(a, i, { sujet, geste: quoi, valeur, date, lieu, texte, nature }, auteur) {
-  const s = controler(i, sujet), champ = s.split('/')[1], t = String(texte ?? '').trim() || null, unique = s.startsWith(i.id) && (NOMS.includes(champ) || (TYPE[champ] && s === `${i.id}/${champ}`));
-  const poser = (n, v) => a.db.prepare('INSERT INTO arbitrages(sujet,individu_id,auteur,nature,valeur,texte) VALUES(?,?,?,?,?,?) ON CONFLICT DO UPDATE SET individu_id=excluded.individu_id,valeur=excluded.valeur,texte=excluded.texte,le=CURRENT_TIMESTAMP').run(s, i.id, auteur, n, v ?? null, t);
-  geste(a, () => {
-    if (quoi === 'annuler') { if (!['choix', 'doute', 'justification'].includes(nature)) throw refus('invalide', 'Que faut-il annuler ?'); a.db.prepare('DELETE FROM arbitrages WHERE sujet=? AND auteur=? AND nature=?').run(s, auteur, nature); return; }
-    if (quoi === 'douter') { if (!t) throw refus('invalide', 'Dis ce qui te fait douter.'); poser('doute'); return; }
-    if (quoi === 'justifier') { if (!t) throw refus('invalide', 'Une justification est nécessaire'); if (!unique) throw refus('invalide', 'Seuls le nom, les prénoms, la naissance, le baptême, le décès et l’inhumation se justifient ici.'); poser('justification', TYPE[champ] ? enPresence(i.faits.filter((f) => f.type === TYPE[champ])) : i[champ]); return; }
-    if (!unique) throw refus('invalide', 'Plusieurs valeurs peuvent être vraies ici : tu peux seulement mettre un doute.');
-    if (quoi === 'choisir') {
-      const connues = TYPE[champ] ? i.faits.filter((f) => f.type === TYPE[champ]).map(valeurFait) : valeursNom(a, i, champ).map((v) => v.valeur);
-      if (!connues.includes(valeur)) throw refus('perimee', 'Cette valeur n’est plus dans les actes : relis la fiche.');
-      if (auteur === 'Claude' && !t) throw refus('invalide', 'Une justification est nécessaire'); poser('choix', valeur); return;
-    }
-    if (quoi !== 'saisir' || auteur !== 'Utilisateur') throw refus('invalide', 'Geste inconnu');
-    if (!t) throw refus('invalide', 'Dis d’où tu tiens cette valeur.');
-    if (!TYPE[champ]) { const v = String(valeur ?? '').trim(); if (!v) throw refus('invalide', 'Écris la valeur à retenir.'); poser('choix', v); return; }
-    const d = String(date ?? '').trim().replace(/\|/g, ' '), l = String(lieu ?? '').trim().replace(/\|/g, ' '); if (!d && !l) throw refus('invalide', 'Écris une date ou un lieu.');
-    try { lireDate(d || null); } catch { throw refus('invalide', `Date illisible : « ${d} ». Exemples : 3 mai 1842, mai 1842, vers 1842.`); }
-    poser('choix', valeurFait({ date: d || null, lieu: l || null }));
-  });
+  const { s, champ, genre } = viser(i, sujet), t = String(texte ?? '').trim() || null, faits = genre && genre !== 'nom' ? i.faits.filter((f) => f.type === TYPE[champ]) : [], etat = lireArbitrages(a).get(s), presence = genre === 'fait' ? i.presence[champ] : null;
+  const noter = (n, v) => geste(a, () => { a.db.prepare('INSERT INTO justifications(sujet,individu_id,auteur,nature,valeur,presence,texte) VALUES(?,?,?,?,?,?,?)').run(s, i.id, auteur, n, v ?? null, presence, t); });
+  if (quoi === 'justifier') { if (!t) throw refus('invalide', 'Une justification est nécessaire.'); return noter('justification'); }
+  if (quoi === 'annuler' && nature === 'choix') { if (!etat?.choix[auteur]) throw refus('invalide', 'Aucun choix à annuler.'); return noter('choix_annule'); }
+  if (quoi === 'choisir' || (quoi === 'saisir' && auteur === 'Utilisateur')) if (!genre) throw refus('invalide', 'Plusieurs valeurs peuvent être vraies ici : une justification ou un doute, pas un choix.');
+  if (quoi === 'choisir') {
+    const connues = genre === 'fait' ? faits.map(brute) : (genre === 'lieu' ? lieuxDe(a, faits, etat?.choix.Utilisateur ?? etat?.choix.Claude) ?? [] : valeursNom(a, i, champ)).map((v) => v.valeur);
+    if (!connues.includes(valeur)) throw refus('perimee', 'Cette valeur n’est plus dans les actes : relis la fiche.');
+    if (auteur === 'Claude' && !t) throw refus('invalide', 'Une justification est nécessaire.'); return noter('choix', valeur);
+  }
+  if (auteur !== 'Utilisateur') throw refus('invalide', 'Geste réservé à l’utilisateur.');
+  if (quoi === 'douter') { if (!t) throw refus('invalide', 'Dis d’où vient ce doute.'); if (etat?.doute) throw refus('invalide', 'Un doute est déjà en cours.'); return noter('doute'); }
+  if (quoi === 'annuler' && nature === 'doute') { if (!etat?.doute) throw refus('invalide', 'Aucun doute à lever.'); return noter('doute_leve'); }
+  if (quoi !== 'saisir') throw refus('invalide', 'Geste inconnu');
+  if (!t) throw refus('invalide', 'Dis d’où tu tiens cette valeur.');
+  if (genre !== 'fait') { const v = String(valeur ?? '').trim(); if (!v) throw refus('invalide', 'Écris la valeur à retenir.'); return noter('saisie', v); }
+  const d = String(date ?? '').trim().replace(/\|/g, ' '), l = String(lieu ?? '').trim().replace(/\|/g, ' '); if (!d && !l) throw refus('invalide', 'Écris une date ou un lieu.');
+  try { lireDate(d || null); } catch { throw refus('invalide', `Date illisible : « ${d} ». Exemples : 3 mai 1842, mai 1842, vers 1842.`); }
+  noter('saisie', valeurFait({ date: d || null, lieu: l || null }));
 }
 
 /** Dates qui se contredisent, sans choix de l’utilisateur ni justification de Claude encore valable. */
 export function aJustifier(individus, arb) {
   return individus.flatMap((i) => Object.entries(VITAUX).flatMap(([t, r]) => {
-    const s = `${i.id}/${r}`, l = i.faits.filter((f) => f.type === t); if (!opposees(l) || l[0].par === 'Utilisateur' || l[0].par === 'Claude' || arb.get(`${s}|Claude|justification`)?.valeur === enPresence(l)) return [];
+    const l = i.faits.filter((f) => f.type === t); if (!opposees(l) || l[0].par || arb.get(`${i.id}/${r}`)?.fil.some((x) => x.auteur === 'Claude' && x.nature === 'justification' && x.presence === i.presence[r])) return [];
     return [{ i, rubrique: r, l }];
   }));
 }
 export const direValeur = (a, f) => `${dire(f)} (${citer(a, f)})`;
+
+/** Une fois : l'ancienne table, une entrée par auteur, devient le fil. Auteur, date et texte tels quels ; rien n'est supprimé si les comptes diffèrent. */
+export function reprendreJustifications(a, { confirmer = false } = {}) {
+  if (!tous(a, "SELECT 1 FROM sqlite_master WHERE name='arbitrages'").length) return null;
+  const compter = (t) => Object.fromEntries(tous(a, `SELECT 'phrases' n, count(texte) c FROM ${t} UNION ALL SELECT nature, count(*) FROM ${t} GROUP BY nature`).map((x) => [x.n, x.c])), avant = compter('arbitrages'); if (!confirmer) return { avant };
+  return transaction(a, () => {
+    if (tous(a, 'SELECT 1 FROM justifications LIMIT 1').length) throw new Error('Le fil contient déjà des entrées : reprise abandonnée.');
+    a.db.exec("INSERT INTO justifications(sujet,individu_id,auteur,nature,valeur,presence,texte,le) SELECT sujet, individu_id, auteur, nature, CASE nature WHEN 'choix' THEN valeur END, CASE nature WHEN 'justification' THEN valeur END, texte, le FROM arbitrages ORDER BY le, rowid");
+    const apres = compter('justifications'); if (JSON.stringify(avant) !== JSON.stringify(apres)) throw new Error(`Comptes différents, rien n’est changé : ${JSON.stringify({ avant, apres })}`);
+    a.db.exec('DROP TABLE arbitrages'); return { avant, apres };
+  });
+}

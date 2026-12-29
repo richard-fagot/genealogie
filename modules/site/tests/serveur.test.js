@@ -42,7 +42,7 @@ test('un candidat est dans l\'arbre ; sans acte, il attend un témoignage ; « �
     // Comme ./gen : une autre connexion, pour que le site voie le changement.
     const c = proposer(ouvrirArbre('essai', dirname(a.dossier)), { nom: 'Roux', prenoms: 'Luc', sexe: 'M', enfants: [{ id: p.id, confiance: 'possible', sources: ['indice'] }] }), st = async (id) => (await lire('donnees/index')).personnes.find((q) => q.id === id).st;
     assert.equal(await st(c.id), 'sans_acte', 'un indice n’est pas un acte');
-    const avec = proposer(ouvrirArbre('essai', dirname(a.dossier)), { nom: 'Blanc', prenoms: 'Eve', sexe: 'F', enfants: [{ id: p.id, confiance: 'possible', sources: [acte] }] });
+    const avec = proposer(ouvrirArbre('essai', dirname(a.dossier)), { nom: 'Tavel', prenoms: 'Eve', sexe: 'F', enfants: [{ id: p.id, confiance: 'possible', sources: [acte] }] });
     assert.equal(await st(avec.id), 'en_cours', 'un acte source du lien suffit'); assert.equal(await st(c.id), 'sans_acte'); assert.deepEqual((await lire('file')).map((x) => [x.id, x.nature]), [[c.id, 'sans_acte']]);
     const r = await (await poster('decision', { id: p.id, decision: 'a_revoir', commentaire: 'chercher', version: (await lire(`carnet/${p.id}`)).version })).json();
     assert.deepEqual(r.file.map((x) => x.id), [c.id]); assert.equal(await st(p.id), 'a_revoir'); assert.equal(await st(c.id), 'sans_acte');
@@ -72,9 +72,9 @@ test('signature : sur la fiche de son auteur, acceptée ou écartée depuis le s
   const { a, s, poster, lire } = await ouvrir();
   try {
     const b = ouvrirArbre('essai', dirname(a.dossier)), photo = join(a.dossier, 'v.jpg'); await sharp({ create: { width: 400, height: 300, channels: 3, background: '#a00' } }).jpeg().toFile(photo);
-    const v = (await enregistrerVue(b, { fichier: photo })).id, x = enregistrerActe(b, { type: 'mariage', sans_localisation: 'essai', date: '1945', texte: 'x', lecture: 'complete', vues: [v], mentions: [{ nom: 'Blanc', role: 'epoux' }] }), nu = enregistrerActe(b, { type: 'deces', date: '1950', texte: 'x', lecture: 'complete' });
-    const p = proposer(b, { nom: 'Blanc', prenoms: 'Paul', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.', mentions: [{ id: x.mentions[0], confiance: 'prouve' }], faits: [{ type: 'DECES', date: '1950', confiance: 'prouve', sources: [nu.id] }] });
-    const base = { acte: x.id, vue: v, lu: 'Blanc', raison: 'Lisible.' }, n = await enregistrerSignature(b, { ...base, zone: [0, 0, 10, 10], mention: x.mentions[0], confiance: 'possible' }); await enregistrerSignature(b, { ...base, zone: [20, 0, 10, 10], lu: 'Maire', confiance: 'probable' });
+    const v = (await enregistrerVue(b, { fichier: photo })).id, x = enregistrerActe(b, { type: 'mariage', sans_localisation: 'essai', date: '1945', texte: 'x', lecture: 'complete', vues: [v], mentions: [{ nom: 'Tavel', role: 'epoux' }] }), nu = enregistrerActe(b, { type: 'deces', date: '1950', texte: 'x', lecture: 'complete' });
+    const p = proposer(b, { nom: 'Tavel', prenoms: 'Paul', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.', mentions: [{ id: x.mentions[0], confiance: 'prouve' }], faits: [{ type: 'DECES', date: '1950', confiance: 'prouve', sources: [nu.id] }] });
+    const base = { acte: x.id, vue: v, lu: 'Tavel', raison: 'Lisible.' }, n = await enregistrerSignature(b, { ...base, zone: [0, 0, 10, 10], mention: x.mentions[0], confiance: 'possible' }); await enregistrerSignature(b, { ...base, zone: [20, 0, 10, 10], lu: 'Maire', confiance: 'probable' });
     const trouver = async (genre, id) => { for (let i = 0; i < 256; i++) { const r = await fetch(`${s.adresse}/essai/donnees/${genre}/${i.toString(16).padStart(2, '0')}`); if (r.ok) { const y = (await r.json())[id]; if (y) return y; } } };
     const fiche = await trouver('fiches', p.id), [q] = fiche.signatures; assert.equal(fiche.signatures.length, 1); assert.deepEqual(fiche.neSigne, null); assert.equal((await fetch(`${s.adresse}/essai/images/${q.image}`)).status, 200);
     assert.deepEqual((await trouver('actes', String(x.id))).signatures.map((y) => y.lu), ['Maire']);
@@ -149,7 +149,7 @@ test('un acte sans personne de l’arbre montre quand même son image gardée, e
 });
 test('un TIFF nommé « .jpg » s’affiche : copie JPEG de même taille, original intact ; un vrai JPEG part tel quel', async () => {
   const { a, s: autre } = await ouvrir(); await autre.fermer(); const image = (format) => sharp({ create: { width: 90, height: 60, channels: 3, background: '#a00' } }).toFormat(format).toBuffer();
-  const poser = async (nom, pixels, date) => { const f = join(a.dossier, nom); writeFileSync(f, pixels); const v = await enregistrerVue(a, { fichier: f }); return enregistrerActe(a, { type: 'mariage', sans_localisation: 'essai', date, texte: date, lecture: 'complete', vues: [v.id], mentions: [{ nom: 'Blanc', role: 'epoux' }] }).id; };
+  const poser = async (nom, pixels, date) => { const f = join(a.dossier, nom); writeFileSync(f, pixels); const v = await enregistrerVue(a, { fichier: f }); return enregistrerActe(a, { type: 'mariage', sans_localisation: 'essai', date, texte: date, lecture: 'complete', vues: [v.id], mentions: [{ nom: 'Tavel', role: 'epoux' }] }).id; };
   const tiff = await image('tiff'), jpeg = await image('jpeg'), l = [await poser('t.jpg', tiff, '1801'), await poser('j.jpg', jpeg, '1802')], s = await servir(a, { port: 0 });
   try {
     const prendre = async (n) => { const x = await (await fetch(`${s.adresse}/essai/acte/${n}`)).json(); return Buffer.from(await (await fetch(`${s.adresse}/essai/images/${x.images[0].vue}`)).arrayBuffer()); }, [t, j] = [await prendre(l[0]), await prendre(l[1])], m = await sharp(t).metadata();
@@ -225,7 +225,7 @@ test('entourage : témoins et pistes servis en local, relus après une écriture
 });
 test('plusieurs arbres : chacun son adresse, ses décisions et sa relecture ; un inconnu n’est pas créé', async () => {
   const { a, s: seul, p, moi } = await ouvrir(), parent = dirname(a.dossier), b = ouvrirArbre('zz-belle-famille', parent), vus = []; await seul.fermer();
-  const luc = proposer(b, { nom: 'Blanc', prenoms: 'Luc', sexe: 'M', avis: 'Sûr.', preuves: 'Récit.' }), n = enregistrerActe(b, { type: 'deces', date: '1930', texte: 'y', lecture: 'complete' }).id, deposes = [ajouter(a, { genre: 'repondre', titre: 'Ici ?' }), ajouter(b, { genre: 'repondre', titre: 'Là ?' })];
+  const luc = proposer(b, { nom: 'Tavel', prenoms: 'Luc', sexe: 'M', avis: 'Sûr.', preuves: 'Récit.' }), n = enregistrerActe(b, { type: 'deces', date: '1930', texte: 'y', lecture: 'complete' }).id, deposes = [ajouter(a, { genre: 'repondre', titre: 'Ici ?' }), ajouter(b, { genre: 'repondre', titre: 'Là ?' })];
   const s = await servir(a, { port: 0, titre: 'Essai', relire: (_o, x) => ({ prevenir: (k) => vus.push(`${x.nom} ${k}`), rattraper: () => vus.push(x.nom), etat: () => null, fermer: () => {} }) });
   try {
     const aller = (u, o) => fetch(`${s.adresse}/${u}`, { redirect: 'manual', ...o }), lire = async (u) => (await aller(u)).json();
@@ -274,7 +274,7 @@ test('du nouveau chez une personne : version et pastille changent, puis la pasti
 });
 test('audit : chaque adresse d’écriture laisse une ligne signée l’utilisateur, sauf les exclusions listées ici', async () => {
   const { a, s: autre, p, moi, acte } = await ouvrir(); await autre.fermer(); const photo = join(a.dossier, 'v.jpg'), pixels = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#a00' } }).jpeg().toBuffer(); writeFileSync(photo, pixels);
-  const v = (await enregistrerVue(a, { fichier: photo })).id, x = enregistrerActe(a, { type: 'mariage', sans_localisation: 'essai', date: '1945', texte: 'x', lecture: 'complete', vues: [v], mentions: [{ nom: 'Blanc', role: 'epoux' }] }); await enregistrerSignature(a, { acte: x.id, vue: v, lu: 'Blanc', raison: 'Lisible.', zone: [0, 0, 10, 10], mention: x.mentions[0], confiance: 'possible' });
+  const v = (await enregistrerVue(a, { fichier: photo })).id, x = enregistrerActe(a, { type: 'mariage', sans_localisation: 'essai', date: '1945', texte: 'x', lecture: 'complete', vues: [v], mentions: [{ nom: 'Tavel', role: 'epoux' }] }); await enregistrerSignature(a, { acte: x.id, vue: v, lu: 'Tavel', raison: 'Lisible.', zone: [0, 0, 10, 10], mention: x.mentions[0], confiance: 'possible' });
   let echouer; const aFaire = ajouter(a, { genre: 'repondre', titre: 'Laquelle ?' }), s = await servir(a, { port: 0, televerser: (o) => lireDepots(a, { ...o, executer: () => ({ fin: new Promise((_ok, non) => { echouer = non; }), arreter() {} }) }), relire: () => ({ prevenir() {}, rattraper() {}, etat: () => null, fermer() {} }) });
   try {
     const jeton = (await (await fetch(s.adresse)).text()).match(/name="jeton" content="([^"]+)"/)[1], lire = async (u) => (await fetch(`${s.adresse}/essai/${u}`)).json();
@@ -287,7 +287,7 @@ test('audit : chaque adresse d’écriture laisse une ligne signée l’utilisat
     await trace('decision', { id: p.id, decision: 'valide', commentaire: 'Mon grand-père.', version: (await lire(`carnet/${p.id}`)).version }, /^Décision : à sa place/); await trace('annulation', { id: p.id }, /^Décision annulée/);
     const juger = async (decision) => ({ id: acte, decisions: (await lire(`acte/${acte}`)).groupes.flatMap((g) => g.donnees).map(({ cle, valeur }) => ({ cle, valeur, decision })) }); await trace('verification', await juger('valide'), /jugées justes/); await trace('verification', await juger(null), /annulés?/);
     const c = (await trace('commentaire', { id: acte, texte: 'À relire', debut: 0, extrait: 'x' }, /^Commentaire ajouté/)).commentaires[0].id; await trace('transmission', { id: acte }, /transmis/); await trace('reglement', { id: acte, commentaire: c, regle: true }, /réglée/);
-    const naissance = `${p.id}/naissance`; await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'douter', texte: 'Un cousin du même nom' }, /doute posé/i); await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'saisir', date: '1921', texte: 'Dit au repas' }, /valeur retenue/i);
+    const naissance = `${p.id}/naissance`; await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'douter', texte: 'Un cousin du même nom' }, /doute posé/i); await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'saisir', date: '1921', texte: 'Dit au repas' }, /valeur retenue/i); await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'justifier', texte: 'Le livret aussi' }, /justification/i); await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'annuler', nature: 'doute' }, /doute levé/i); await trace('arbitrage', { id: p.id, sujet: naissance, geste: 'douter', texte: 'Un cousin du même nom' }, /doute posé/i);
     const d = (await poster('commentaire', { id: acte, texte: 'Erreur' })).commentaires.at(-1).id; await trace('effacement', { id: acte, commentaire: d }, /effacé/);
     const [q] = await lire('signatures'); await trace('signature', { id: q.id, decision: 'valide', version: q.version }, /ignature/);
     await trace('action', { id: aFaire, issue: 'fait', reponse: 'La bleue' }, /^Réponse à une action/); await trace('action', { id: aFaire, reprendre: true }, /reprise/);
@@ -310,7 +310,7 @@ test('audit : chaque adresse d’écriture laisse une ligne signée l’utilisat
     const l = await lire(`audit?acte=${acte}`); assert.ok(l.lignes.length > 5); assert.ok((await lire(`audit?individu=${p.id}`)).lignes.some((y) => /jugées/.test(y.action)), 'les gestes sur ses actes aussi');
     assert.equal((await lire('audit?texte=recit%20autre')).lignes.length, 1); const detail = await lire(`audit-detail/essai/${l.lignes[0].id}`); assert.ok(detail.cibles.length);
     for (const u of ['audit?apres=x', 'audit?acte=x', 'audit-detail/essai/99999', 'audit-detail/inconnu/1']) assert.ok([400, 404].includes((await fetch(`${s.adresse}/essai/${u}`)).status), u);
-    const { statiques, paquets } = preparer(lireLot(a)); assert.ok(!statiques.has('audit.js') && !statiques.has('audit.css')); assert.doesNotMatch([...statiques.values()].join() + JSON.stringify([...paquets]), /audit\.(js|css)|Registre brûlé|Un autre récit|jugées justes|Un cousin du même nom|Dit au repas/); assert.ok(!statiques.has('justification.js'));
-    assert.ok([...paquets].flatMap(([, y]) => y[p.id]?.faits ?? []).some((f) => f.date === '1921' && f.doute), 'le doute se voit, sans sa phrase');
+    const { statiques, paquets } = preparer(lireLot(a)); assert.ok(!statiques.has('audit.js') && !statiques.has('audit.css')); assert.doesNotMatch([...statiques.values()].join() + JSON.stringify([...paquets]), /audit\.(js|css)|Registre brûlé|Un autre récit|jugées justes|Un cousin du même nom|Dit au repas|Le livret aussi|justif-|En doute/); assert.ok(!statiques.has('justification.js') && !statiques.has('justification.css'));
+    assert.ok([...paquets].flatMap(([, y]) => y[p.id]?.faits ?? []).some((f) => f.date === '1921'), 'la valeur retenue se voit'); assert.doesNotMatch(JSON.stringify([...paquets].filter(([k]) => k.startsWith('fiches/'))), /"doute":/, 'le doute reste en local');
   } finally { await s.fermer(); rmSync(dirname(a.dossier), { recursive: true, force: true }); }
 });

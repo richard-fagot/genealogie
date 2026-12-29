@@ -9,7 +9,7 @@ import { plat } from '../../../commun/noms.js';
 import { lireActe, lireMention } from '../../memoire/contrat.js';
 import { cleFait, cleUnion, cleLien, valeurFait, valeurLien, valeurIdentite, lireVerifications, marquer as poserVerif } from './verifications.js';
 import { refusees } from './affectations.js';
-import { appliquerNoms, enDoute, lireArbitrages, nomChoisi, retenir, sujetDe, arbitrer as poserArbitrage, arbitragesDe as lireArbitragesDe } from './arbitrages.js';
+import { appliquerNoms, lireArbitrages, nomChoisi, retenir, sujetDe, arbitrer as poserArbitrage, arbitragesDe as lireArbitragesDe } from './arbitrages.js';
 
 const LIENS = ['faits', 'filiations', 'unions', 'rattachements'];
 const FORCE = { prouve: 3, probable: 2, possible: 1, declare: 0 };
@@ -99,6 +99,7 @@ function ecrire(a, id, d, statut, origine, completer = false) {
 export const remarques = (a) => tous(a, `SELECT d.individu_id id,d.commentaire,d.le FROM decisions d JOIN decisions_avant v ON v.decision_id=d.id JOIN dossiers s ON s.individu_id=d.individu_id
   WHERE d.decision='a_revoir' AND v.annulee IS NULL AND s.ouvert=0 AND d.id=(SELECT max(x.id) FROM decisions x JOIN decisions_avant y ON y.decision_id=x.id WHERE x.individu_id=d.individu_id AND y.annulee IS NULL) ORDER BY d.id`);
 
+const TOUS = ['valide', 'a_valider', 'en_cours'];
 const CHAMPS = ['avis', 'preuves', 'doutes', 'contradictions', 'homonymes', 'leve'];
 
 /** Enregistre un dossier de proposition. Renvoie {id, pret}. */
@@ -252,17 +253,21 @@ export function lireIndividus(a, statuts = ['valide'], { brut = false } = {}) {
   }
   for (const [k, l] of autrement) { const [id, c] = k.split('|'), i = index.get(id); if (!i.identite?.[c]) (i.identite ??= {})[c] = l; }
   if (!brut) {
-    for (const i of individus) { retenir(a, arb, i); if (arb.size) { for (const f of i.faits) if (enDoute(arb, sujetDe(i.id, f))) f.doute = true; for (const c of ['nom', 'prenoms']) if (enDoute(arb, `${i.id}/${c}`)) (i.doutes ??= {})[c] = true; } }
-    if (arb.size) { for (const u of unions) if (enDoute(arb, cleUnion(couples.get(u.id)))) u.doute = true; for (const f of vues.values()) if (enDoute(arb, cleLien(f))) f.doute = true; }
+    // Une lecture partielle ne voit pas toutes les valeurs : ce qui est caduc se juge sur l'arbre entier, lu seulement si Claude a fait un choix.
+    let entier = null; const presence = (i, r) => { if (statuts.length >= TOUS.length) return i.presence[r]; entier ??= new Map(lireIndividus(a, TOUS).individus.map((x) => [x.id, x.presence])); return entier.get(i.id)?.[r]; };
+    for (const i of individus) retenir(a, arb, i, presence);
   }
   return { individus, unions, filiations: [...vues.values()] };
 }
 
-/** Une personne avec ce que ses actes écrivent de son nom : de quoi arbitrer. */
+/** Une personne avec ce que ses actes écrivent de son nom, et les sujets de sa fiche : de quoi arbitrer. */
 function pourArbitrer(a, id) {
-  const i = lireIndividus(a, ['valide', 'a_valider', 'en_cours']).individus.find((x) => x.id === id); if (!i) throw new Error(`Individu rejeté ou inconnu : ${id}`);
-  const refus = refusees(a); i.ecrits = dossier(a, id).mentions.map((m) => m.mention).filter((m) => m && !refus.has(`${m.acte_id}|${id}`)); return i;
+  const { individus, unions, filiations } = lireIndividus(a, TOUS), i = individus.find((x) => x.id === id); if (!i) throw new Error(`Individu rejeté ou inconnu : ${id}`);
+  const refus = refusees(a), u = unions.filter((x) => x.a === id || x.b === id); i.ecrits = dossier(a, id).mentions.map((m) => m.mention).filter((m) => m && !refus.has(`${m.acte_id}|${id}`));
+  i.sujets = new Map([...i.faits.map((f) => [sujetDe(id, f), f]), ...filiations.filter((f) => f.enfant === id || f.parent === id).map((f) => [sujetDe(null, f), f]), ...u.map((x) => [sujetDe(null, x), x]), ...u.flatMap((x) => x.faits.filter((f) => f.type !== 'MARIAGE').map((f) => [sujetDe(x, f), f]))]); return i;
 }
-/** Retient, saisit, met en doute ou justifie une valeur de la fiche (décision 029). */
+/** Retient, saisit, met en doute ou justifie une donnée de la fiche (décisions 029 et 031). */
 export const arbitrer = (a, id, o, auteur = 'Claude') => poserArbitrage(a, pourArbitrer(a, id), o, auteur);
 export const arbitragesDe = (a, id) => lireArbitragesDe(a, pourArbitrer(a, id));
+/** Les données de sa fiche, une par sujet. */
+export const sujetsDe = (a, id) => pourArbitrer(a, id).sujets;

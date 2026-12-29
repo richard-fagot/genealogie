@@ -27,8 +27,10 @@ CREATE TABLE IF NOT EXISTS validations_actes(acte_id INTEGER NOT NULL, cible TEX
 CREATE INDEX IF NOT EXISTS validations_cible ON validations_actes(cible, cible_id);
 CREATE TABLE IF NOT EXISTS commentaires(id INTEGER PRIMARY KEY, acte_id INTEGER NOT NULL, fil INTEGER REFERENCES commentaires(id), auteur TEXT NOT NULL CHECK(auteur IN ('Utilisateur','Claude')), texte TEXT NOT NULL,
   cle TEXT, debut INTEGER, extrait TEXT, transmis INTEGER NOT NULL DEFAULT 0, regle INTEGER NOT NULL DEFAULT 0, le TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS arbitrages(sujet TEXT NOT NULL, individu_id TEXT NOT NULL REFERENCES individus(id), auteur TEXT NOT NULL CHECK(auteur IN ('Utilisateur','Claude')), nature TEXT NOT NULL CHECK(nature IN ('choix','doute','justification')),
-  valeur TEXT, texte TEXT, le TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(sujet, auteur, nature));
+CREATE TABLE IF NOT EXISTS justifications(id INTEGER PRIMARY KEY, sujet TEXT NOT NULL, individu_id TEXT NOT NULL REFERENCES individus(id), auteur TEXT NOT NULL CHECK(auteur IN ('Utilisateur','Claude')),
+  nature TEXT NOT NULL CHECK(nature IN ('justification','choix','saisie','doute','choix_annule','doute_leve')), valeur TEXT, presence TEXT, texte TEXT, le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TRIGGER IF NOT EXISTS justifications_update BEFORE UPDATE ON justifications BEGIN SELECT RAISE(ABORT, 'Une justification ne se modifie pas'); END;
+CREATE TRIGGER IF NOT EXISTS justifications_delete BEFORE DELETE ON justifications BEGIN SELECT RAISE(ABORT, 'Une justification ne se supprime pas'); END;
 CREATE TABLE IF NOT EXISTS fichiers(chemin TEXT PRIMARY KEY, empreinte TEXT);
 CREATE TABLE IF NOT EXISTS noms_fiches(individu_id TEXT PRIMARY KEY, nom TEXT);
 `);
