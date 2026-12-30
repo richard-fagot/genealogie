@@ -14,7 +14,7 @@ Plusieurs agents lisent, un seul programme écrit. Fiche : `docs/fonctionnel/08-
 - `deposer` rejoue le dépôt dans une base vide avant de l'accepter : l'erreur revient à l'agent tant qu'il a la page sous les yeux.
 - Témoins ou parentés écrits dans le texte et absents des `mentions` : refusé (`omissions`, module `entourage`), sauf `--relu`.
 - Acte incomplet refusé par la porte (`lecture.enregistrer`) : `donnees`, `absentes`, et `famille: true` s'il concerne l'arbre.
-- Rejouer ne double rien : empreinte du dépôt, puis « Acte déjà relevé ». Un registre ou une vue connus sont complétés, jamais écrasés.
+- Rejouer ne double rien : empreinte du dépôt, puis « Acte déjà relevé ». Un registre ou une vue connus sont complétés, jamais écrasés. « Registre à trancher » : refusé dès `deposer`, `id` ou `distinct_de` répondent.
 - Un acte sans mention n'a pas de clé : un second dépôt différent le double, avec une alerte « ressemble à ».
 - `GEN_LECTURE=1` ouvre la base en lecture seule.
 - La limite de pages suit le site, pas l'agent ; `prendre --limite N` ajoute celle de la mission. `--accord N` : N pages de plus, seulement si l'utilisateur l'a dit dans la conversation ; perdu dès que le site est rendu. Elle se lit dans `docs/sites.md`, où le code du site est entre parenthèses.

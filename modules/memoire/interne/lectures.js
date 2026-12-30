@@ -7,6 +7,7 @@ import { plat, phonetique, sansBarre } from '../../../commun/noms.js';
 import { lireDate } from '../../../commun/dates.js';
 import { dejaCitees } from '../../../commun/ressemblance.js';
 import { ranger, assembler, recadrer, reduire, empreinte } from './images.js';
+import { REGISTRES, coteDuDepot, enregistrerRegistre } from './registres.js';
 import { verifierZone, englober, manqueLieu, localiser, seRecouvrent } from './localisation.js';
 
 const un = (a, sql, ...p) => a.db.prepare(sql).get(...p);
@@ -21,19 +22,8 @@ const choisir = (o, cles) => Object.fromEntries(cles.filter((c) => o[c] !== unde
 /** Ce qui est encore vide, pour compléter sans rien écraser. */
 const manquants = (ancien, o) => Object.fromEntries(Object.entries(o).filter(([c, v]) => (ancien[c] == null || ancien[c] === '') && v != null));
 
-/** completer : ne remplit que les champs vides d'un registre connu. */
-export function enregistrerRegistre(a, r) {
-  const o = choisir(r, ['site', 'depot', 'cote', 'commune', 'type', 'debut', 'fin', 'url', 'reserve', 'note']);
-  if (r.commune !== undefined) o.commune_plat = plat(r.commune);
-  if (r.id) { exiger(a, 'registres', r.id, 'Registre'); modifier(a.db, 'registres', r.id, o); return r.id; }
-  const deja = (r.url && un(a, 'SELECT id FROM registres WHERE url=?', r.url))
-    || (r.cote && un(a, 'SELECT id FROM registres WHERE cote=? AND commune_plat=? AND site IS ?', r.cote, plat(r.commune), r.site ?? null));
-  if (deja) { modifier(a.db, 'registres', deja.id, r.completer ? manquants(exiger(a, 'registres', deja.id, 'Registre'), o) : o); return deja.id; }
-  return inserer(a.db, 'registres', o);
-}
-
 const RELEVE = ['aucun', 'partiel', 'complet'];
-/** completer : ne remplit que les champs vides, ajoute la note à la suite, ne fait jamais reculer « releve ». */
+/** Une vue reconnue par son registre et son numéro, ou « completer » : ne remplit que les champs vides, ajoute la note à la suite, ne fait jamais reculer « releve ». Corriger une valeur demande l'id de la vue. */
 export async function enregistrerVue(a, v) {
   const o = choisir(v, ['numero', 'url', 'reference', 'date_debut', 'date_fin', 'releve', 'reserve', 'note']);
   if (v.registre) {
@@ -52,8 +42,9 @@ export async function enregistrerVue(a, v) {
     // On garde la meilleure définition obtenue.
     if (!deja?.image || (r.largeur ?? 0) * (r.hauteur ?? 0) >= (deja.largeur ?? 0) * (deja.hauteur ?? 0)) Object.assign(o, { image: r.image, largeur: r.largeur, hauteur: r.hauteur });
   }
-  if (deja && v.completer) {
+  if (deja && (!v.id || v.completer)) {
     const { image, largeur, hauteur, releve, note, ...reste } = o, neuf = manquants(deja, reste);
+    if (o.reserve) neuf.reserve = 1;
     if (image) Object.assign(neuf, { image, largeur, hauteur });
     if (releve && RELEVE.indexOf(releve) > RELEVE.indexOf(deja.releve)) neuf.releve = releve;
     if (note && !deja.note?.includes(note)) neuf.note = [deja.note, note].filter(Boolean).join(' ; ');
@@ -209,8 +200,8 @@ export function lireActe(a, id) {
   return {
     ...acte,
     mentions: tous(a, 'SELECT id,role,nom,prenoms,sexe,age,metier,lieu,note FROM mentions WHERE acte_id=? ORDER BY id', id),
-    vues: tous(a, `SELECT v.id,v.numero,v.url,v.reference,v.image,v.reserve,av.recadrage,r.site,r.depot,r.cote,r.commune,r.type registre,r.debut,r.fin,r.url registre_url
-      FROM actes_vues av JOIN vues v ON v.id=av.vue_id LEFT JOIN registres r ON r.id=v.registre_id WHERE av.acte_id=? ORDER BY v.numero`, id)
+    vues: tous(a, `SELECT v.id,v.numero,v.url,v.reference,v.image,v.reserve,av.recadrage,r.site,r.depot,r.cote,r.commune,r.type registre,r.debut,r.fin,r.url registre_url,r.pays,r.region,r.departement
+      FROM actes_vues av JOIN vues v ON v.id=av.vue_id LEFT JOIN ${REGISTRES} r ON r.id=v.registre_id WHERE av.acte_id=? ORDER BY v.numero`, id)
       .map((v) => ({ ...v, zone: zone(v.id), signatures: tous(a, 'SELECT id,image,lu,role,mention_id,confiance,raison,statut FROM signatures WHERE acte_id=? AND vue_id=? ORDER BY id', id, v.id) })),
   };
 }
@@ -254,7 +245,7 @@ export function compter(a) {
 
 /** Vues datées et trous d'un registre, pour choisir la vue suivante. */
 export function etatRegistre(a, id) {
-  const registre = exiger(a, 'registres', id, 'Registre');
+  const registre = { ...exiger(a, 'registres', id, 'Registre'), ...un(a, 'SELECT pays,region,departement FROM registres_lieux WHERE registre_id=?', id) };
   const vues = tous(a, 'SELECT id,numero,date_debut,date_fin,releve,image IS NOT NULL AS image FROM vues WHERE registre_id=? ORDER BY numero', id);
   return { registre, vues };
 }
@@ -291,7 +282,7 @@ export function chercher(a, q) {
     FROM (SELECT * FROM mentions WHERE acte_id=x.id ORDER BY id LIMIT 3)) personnes FROM actes x WHERE ${cond} ORDER BY x.jour_min LIMIT ?`, ...p, q.limite ?? 8);
   // Une vue survolée n'a pas d'acte : ce qui y a été déchiffré est dans sa note.
   const mots = plat([q.nom, q.texte].filter(Boolean).join(' ')).split(' ').filter(Boolean), lieu = plat(q.lieu);
-  const vues = !mots.length || q.type ? [] : tous(a, `SELECT v.id,v.numero,v.url,v.reference,v.note,r.site,r.depot,r.cote,r.commune,r.commune_plat,r.type registre,r.debut,r.fin FROM vues v LEFT JOIN registres r ON r.id=v.registre_id WHERE v.note IS NOT NULL ORDER BY v.id`)
+  const vues = !mots.length || q.type ? [] : tous(a, `SELECT v.id,v.numero,v.url,v.reference,v.note,r.site,r.depot,r.cote,r.commune,r.commune_plat,r.type registre,r.debut,r.fin,r.departement FROM vues v LEFT JOIN ${REGISTRES} r ON r.id=v.registre_id WHERE v.note IS NOT NULL ORDER BY v.id`)
     .filter((v) => mots.every((m) => ` ${plat(v.note)}`.includes(` ${m}`)) && (!lieu || v.commune_plat?.includes(lieu)) && (q.de == null || v.fin == null || v.fin >= q.de) && (q.a == null || v.debut == null || v.debut <= q.a));
   return { total, actes: lignes.map((x) => ({ ...x, lieux: lireActe(a, x.id).vues.map(localiser) })), vues: vues.slice(0, q.limite ?? 8).map((v) => ({ id: v.id, note: v.note, lieu: localiser(v) })), totalVues: vues.length };
 }
@@ -359,9 +350,9 @@ export async function integrerDepot(a, dossier = dossierDepot(a)) {
         let registre, numero;
         if (m) {
           numero = +m[6];
-          const cote = `${m[3]} ${m[4]}-${m[5] ?? m[4]}`;
+          const cote = coteDuDepot({ type: m[3], debut: m[4], fin: m[5] ?? m[4] });
           registre = un(a, 'SELECT id FROM registres WHERE site=? AND commune_plat=? AND type=? AND debut=? AND fin=?', m[1], plat(m[2]), m[3], +m[4], +(m[5] ?? m[4]))?.id
-            ?? enregistrerRegistre(a, { site: m[1], commune: m[2], type: m[3], debut: +m[4], fin: +(m[5] ?? m[4]), cote });
+            ?? enregistrerRegistre(a, { site: m[1], commune: m[2], type: m[3], debut: +m[4], fin: +(m[5] ?? m[4]), cote, si_doute: 'autre' });
         }
         const v = await enregistrerVue(a, { registre, numero, fichier: chemin, reference: `depot/${f.name}`, ...(reserve && { reserve: 1 }) });
         ligne = { vue_id: v.id }; bilan.ajoutes.push(`V${v.id} ${f.name}${m ? ` (registre R${registre})` : ''}`);

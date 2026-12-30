@@ -108,3 +108,9 @@ test('des vues ouvertes à la suite se comptent, et un saut remet à un', async 
   const a = neuf(), o = { source: OUVERTS, pause: 0 }; C.prendre(a, 'AD59', 'x', OUVERTS); const ouvrir = async (...l) => { for (const n of l) await C.ouvrirPage(a, 'AD59', 'x', `5 Mi 12, vue ${n}`, o); return C.vuesDeSuite(a, 'AD59', 'x', OUVERTS); };
   assert.equal(await ouvrir(10, 11, 12, 13, 14), 5); assert.equal(await ouvrir(80), 1); await C.ouvrirPage(a, 'AD59', 'x', '5 Mi 99, vue 81', o); assert.equal(C.vuesDeSuite(a, 'AD59', 'x', OUVERTS), 1);
 });
+test('même cote, autre registre : l’agent le sait dès le dépôt, puis tranche', async () => {
+  const a = neuf(), R = page().registre; await C.prendre(a, 'AD59', 'x', SITES); const poser = async (registre) => { await C.deposer(a, page({ registre, actes: [], vue: { numero: 4, note: 'survolée' } }), 'x', { source: SITES }); return C.vider(a); };
+  await poser(R); await assert.rejects(poser({ ...R, type: 'naissances' }), /à trancher : R1/); assert.equal(C.etatFile(a).attente, 0);
+  assert.equal((await poser({ ...R, type: 'naissances', distinct_de: [1] })).refuses, 0); assert.deepEqual([M.compter(a).registres, M.compter(a).vues], [2, 2]);
+  assert.equal((await poser({ ...R, type: 'actes divers', id: 1 })).refuses, 0); assert.equal(M.compter(a).registres, 2); assert.equal(M.etatRegistre(a, 1).registre.type, 'mariages');
+});

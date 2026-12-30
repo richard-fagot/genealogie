@@ -35,7 +35,7 @@ async function copierPages(a, b, x, y) {
   // Les autres actes d'une page de registre ne passent pas : là-bas, elle n'est lue qu'en partie.
   const releve = (v) => { const c = connues.find((z) => z.id === v.id); return c?.releve === 'complet' && c.actes.length === 1 ? 'complet' : 'partiel'; };
   for (const [i, v] of pages.entries()) {
-    const registre = v.cote && v.commune ? enregistrerRegistre(b, { ...pleins({ site: v.site, depot: v.depot, cote: v.cote, commune: v.commune, type: v.registre, debut: v.debut, fin: v.fin, url: v.registre_url }), completer: true }) : null;
+    const registre = v.cote && v.commune ? enregistrerRegistre(b, { ...pleins({ site: v.site, depot: v.depot, cote: v.cote, commune: v.commune, type: v.registre, debut: v.debut, fin: v.fin, url: v.registre_url, pays: v.pays, region: v.region, departement: v.departement }), si_doute: 'autre' }) : null;
     const o = { ...pleins({ url: v.url, reference: v.reference, reserve: v.reserve }), releve: releve(v), fichier: join(a.dossier, v.image), completer: true };
     vues.set(v.id, (await enregistrerVue(b, vides[i] ? { id: vides[i].id, ...o } : { ...o, ...(registre && { registre, numero: v.numero }) })).id);
   }

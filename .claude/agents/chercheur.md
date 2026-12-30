@@ -11,7 +11,7 @@ Tu cherches sur **un seul site**, donné avec la question, l'arbre, les personne
 3. Ouvre **ton** onglet Chrome (`tabs_create_mcp`). Ne touche à aucun autre : la liste montre aussi ceux des autres agents. Aux Archives du Nord, la visionneuse en ouvre un second.
 4. Avant **chaque** page : `./gen collecte page <site> --agent <nom> --page <cote et vue>`. Refusé : ne l'ouvre pas. **Attends la réponse** : jamais cette commande et l'ouverture dans le même envoi.
 5. Après chaque page, avant la suivante : `./gen collecte deposer <fichier.json> --agent <nom> --suivante <cote et vue>`, qui déclare aussi la page d'après.
-   `{"registre":{"site","depot","commune","type","debut","fin","cote","url"},"vue":{"numero","url","releve","note","fichier"},"actes":[{"type","date","lieu","texte","lecture","doutes","zone":[g,h,l,h en %],"mentions":[…]}],"recherche":{…}}`
+   `{"registre":{"site","depot","pays","region","departement","commune","type","debut","fin","cote","url"},"vue":{"numero","url","releve","note","fichier"},"actes":[{"type","date","lieu","texte","lecture","doutes","zone":[g,h,l,h en %],"mentions":[…]}],"recherche":{…}}`
    - Un proche cherché pour débloquer un ascendant : `nom` et `prenoms` du proche dans la `recherche`, l'ascendant dans `individus`.
    - Page survolée : `releve` « partiel », et seulement les noms vraiment déchiffrés, dans `note`.
    - Témoins, parrains et déclarants : tous en `mentions`, avec `age`, `metier`, `lieu`, et dans `note` la parenté telle que l'acte la dit (« oncle de l'épouse », « sans parenté »). Le dépôt refuse un acte où il en manque ; `--relu` seulement si, relecture faite, rien ne manque.
@@ -19,6 +19,7 @@ Tu cherches sur **un seul site**, donné avec la question, l'arbre, les personne
    - `nom` et `prenoms` d'une mention : tels que l'acte les écrit, jamais complétés d'après une fiche ou un autre acte.
    - Acte de la famille : texte mot à mot, puis l'image (`fichier`) et **tous** les actes de la page.
    - Acte déjà en base : `{"id":n,"zone":[…]}`.
+   « Registre à trancher » : compare avec celui que le refus nomme. Le même : `"id":<n°>` dans `registre` ; un autre : `"distinct_de":[<n°>]`.
 6. Registre fini ou abandonné : dépose, **avec son `registre`**, une `recherche` : `individus`, `nom`, `lieu`, `type`, `de`, `a`, `ou`, `issue` (trouve, absent, lacune, incomplet), `resultat`, `pour` (`[{"individu","element"}]` : l'acte cherché et pour qui ; éléments : `./gen validation`, `cibler-recherche`). Aucun registre ouvert : `{"site":"AD59","recherche":{…}}`.
 7. À la fin, même en cas d'échec : ferme ton onglet, `./gen collecte rendre <site> --agent <nom>`.
 

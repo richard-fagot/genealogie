@@ -31,7 +31,7 @@ function verifier(d, r) {
 
 /** Registre et vues. Une page déjà connue, par sa cote ou par son image, est complétée, pas doublée. */
 async function poserVues(a, d, { provenance: p = {} }) {
-  const complet = p.cote && p.commune && (p.site || p.depot), registre = complet ? enregistrerRegistre(a, { ...pleins({ site: p.site, depot: p.depot, cote: p.cote, commune: p.commune, type: p.registre, debut: p.debut, fin: p.fin ?? p.debut }), completer: true }) : null, connues = vuesAvecImage(a), l = [];
+  const complet = p.cote && p.commune && (p.site || p.depot), registre = complet ? enregistrerRegistre(a, { ...pleins({ site: p.site, depot: p.depot, cote: p.cote, commune: p.commune, type: p.registre, debut: p.debut, fin: p.fin ?? p.debut }), si_doute: 'autre' }) : null, connues = vuesAvecImage(a), l = [];
   // L'acte visé a parfois déjà sa vue et sa cote, sans image : c'est elle qui la reçoit.
   const vides = (d.acte_vise ? lireActe(a, d.acte_vise)?.vues ?? [] : []).filter((v) => !v.image), siennes = vides.length === d.pages.length ? vides : [];
   for (const [i, x] of d.pages.entries()) {
