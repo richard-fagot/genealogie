@@ -5,6 +5,7 @@ import { localiser, manqueLieu } from './interne/localisation.js';
 import { direProchaine, prochaineVue } from './interne/dichotomie.js';
 import { afficherDate } from '../../commun/dates.js';
 import { controlerRegistres, enregistrerRegistre, gardes, registreGarde, situerRegistres, trouverRegistre } from './interne/registres.js';
+import { deplacerActes } from './interne/deplacer.js';
 import { sauvegarder, restaurer, sauvegardeDuJour } from './interne/sauvegarde.js';
 
 export const {
@@ -12,7 +13,7 @@ export const {
   lireVue, lireActe, lireMention, nonLocalises, actesDeVue, vuesAvecImage, retirerImage, compter, etatRegistre, reindexer,
   chercher, noterRecherche, lireRecherche, lireRecherches, registresDe, registresNonNotes, dejaCherche, integrerDepot,
 } = L;
-export { enregistrerRegistre, trouverRegistre, prochaineVue, localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
+export { deplacerActes, enregistrerRegistre, trouverRegistre, prochaineVue, localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
 
 const ligneActe = (x) => `A${x.id} ${x.type} ${afficherDate(x.date) || 'sans date'}, ${x.lieu ?? 'lieu ?'} : ${x.personnes ?? '-'}${x.lecture === 'partielle' ? ' [partiel]' : ''}${x.reserve ? ' [réservé]' : ''}${x.lieux?.length ? ` | ${x.lieux.join(' ; ')}` : ''}`;
 const direGarde = (l) => l.length && `Déjà connu, inchangé : ${l.join(', ')}. Pour corriger : redonne-le avec son « id ».`;
@@ -34,6 +35,7 @@ export const commandes = {
     aide: '<json> {registre,numero,fichier | tuiles,colonnes,lignes,date_debut,date_fin,releve,reserve}', json: true,
     faire: async (a, o) => { const r = await enregistrerVue(a, o); return [`V${r.id}`, r.alerte, direGarde(gardes(lireVue(a, r.id), o))]; },
   },
+  'deplacer-actes': { aide: '<json> [{acte,de:vue,vers:vue}] sauvegarde l’arbre, puis passe chaque acte, avec sa zone, de la mauvaise page à la bonne', json: true, faire: async (a, o) => { const r = await deplacerActes(a, o); return [`${r.deplaces} lien(s) déplacé(s)`, `Sauvegarde d’avant : ${r.archive}`]; } },
   apercu: { aide: '<vue> [--largeur 900] image réduite', faire: (a, o, [v]) => apercuVue(a, num(v), o.largeur && +o.largeur) },
   decouper: { aide: '<acte> <vue> <g,h,l,h en %> recadrage net', faire: (a, o, [ac, v, z]) => decouperActe(a, num(ac), num(v), String(z).split(',').map(Number)) },
   signature: { aide: '<json> {id?,acte,vue,zone:[g,h,l,h en %],lu,role,mention?,confiance,raison} recadre et attribue une signature', json: true, faire: async (a, o) => `S${await enregistrerSignature(a, o)}` },

@@ -25,6 +25,7 @@ Retrouver, prouver et présenter les ancêtres de l'utilisateur. Tout est en fra
 | Personnes de l'arbre dans un acte déjà lu, autre voie quand une source manque | `./gen reperage bilan`, au début de chaque séance ; `voir <personne>` avant toute recherche en ligne |
 | Témoins oubliés, proches à relier, pistes à chercher | `./gen entourage bilan`, au début et à la fin de chaque séance ; ascendant bloqué : `pistes <personne>` |
 | Compléter un acte | `./gen memoire voir-acte <acte>` pour les numéros, puis `./gen lecture enregistrer` avec l'`id` de l'acte, **seulement ce qui change**, et l'`id` de chaque personne déjà citée |
+| Registre ou acte mal rangé | `./gen memoire registres` : cotes manquantes ou partagées, lieux à compléter. Acte sur la mauvaise page : `./gen memoire deplacer-actes`, `[{"acte","de":vue,"vers":vue}]` ; montre la liste à l'utilisateur avant |
 | Créer une fiche | D'abord `./gen validation individus <nom>`, puis `./gen validation proposer` ; elle est refusée si quelqu'un de l'arbre lui ressemble |
 | Accès à un site | `./gen collecte autorises`, puis sa ligne dans `arbres/.sites/sites.md`, sinon dans `docs/sites.md` |
 | Reprendre après une coupure | `arbres/<arbre>/recherche/reprise.md` (à tenir à jour en fin de séance) |
