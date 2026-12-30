@@ -20,6 +20,7 @@
 ## Règles
 - Un registre se reconnaît à son site et à sa cote, jamais à son adresse web. Même cote mais commune, type ou années contradictoires : rien n'est écrit tant que Claude n'a pas tranché.
 - Un registre ou une vue déjà connus sont complétés, jamais remplacés ; une correction nomme son numéro.
+- Un acte rattaché à la mauvaise page passe sur la bonne avec sa zone, après une sauvegarde ; refusé si une signature, un recadrage ou des repères viennent de l'ancienne image.
 - Un acte déjà relevé n'entre pas une seconde fois : même vue, même type, même jour et même première personne. Date ou nom écrits autrement compris, si les deux zones se recouvrent ; deux jumeaux restent deux actes.
 - Les réponses à Claude sont courtes et limitées en nombre, avec un renvoi vers le détail.
 - Une lecture est enregistrée tout de suite : une interruption ne perd rien.

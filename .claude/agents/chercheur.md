@@ -19,7 +19,7 @@ Tu cherches sur **un seul site**, donné avec la question, l'arbre, les personne
    - `nom` et `prenoms` d'une mention : tels que l'acte les écrit, jamais complétés d'après une fiche ou un autre acte.
    - Acte de la famille : texte mot à mot, puis l'image (`fichier`) et **tous** les actes de la page.
    - Acte déjà en base : `{"id":n,"zone":[…]}`.
-   « Registre à trancher » : compare avec celui que le refus nomme. Le même : `"id":<n°>` dans `registre` ; un autre : `"distinct_de":[<n°>]`.
+   « Registre à trancher » : compare avec celui que le refus nomme. Le même : `"id":<n°>` dans `registre` ; un autre : `"distinct_de":[<n°>]`. Même cote mais une autre année ou une autre adresse de registre : c'est un autre, sinon leurs vues de même numéro fusionnent et une image remplace l'autre.
 6. Registre fini ou abandonné : dépose, **avec son `registre`**, une `recherche` : `individus`, `nom`, `lieu`, `type`, `de`, `a`, `ou`, `issue` (trouve, absent, lacune, incomplet), `resultat`, `pour` (`[{"individu","element"}]` : l'acte cherché et pour qui ; éléments : `./gen validation`, `cibler-recherche`). Aucun registre ouvert : `{"site":"AD59","recherche":{…}}`.
 7. À la fin, même en cas d'échec : ferme ton onglet, `./gen collecte rendre <site> --agent <nom>`.
 

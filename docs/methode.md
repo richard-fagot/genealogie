@@ -72,6 +72,8 @@ La dichotomie suppose un ordre. Vérifie-le :
 
 Y compris les actes sans lien avec la famille. Au minimum : référence, date, type, lieu, personnes et texte déchiffrés. Indique si l'acte est lu en partie ou en entier, et si **tous** les actes de la vue sont relevés. C'est ce qui permettra de ne jamais y revenir.
 
+Une cote peut couvrir plusieurs registres en ligne, un par année : un registre en base pour chacun (`distinct_de`), avec ses vraies années.
+
 Référence complète : dépôt, cote, titre du registre, vue, folio ou numéro d'acte, zone de l'acte dans la vue (en %), adresse permanente, date de consultation.
 
 ## 5. Prouver
