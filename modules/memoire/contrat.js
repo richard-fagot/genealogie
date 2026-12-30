@@ -4,16 +4,18 @@ import { enregistrerReperes, lireReperes, situer } from './interne/reperes.js';
 import { localiser, manqueLieu } from './interne/localisation.js';
 import { direProchaine, prochaineVue } from './interne/dichotomie.js';
 import { afficherDate } from '../../commun/dates.js';
+import { controlerRegistres, enregistrerRegistre, gardes, registreGarde, situerRegistres, trouverRegistre } from './interne/registres.js';
 import { sauvegarder, restaurer, sauvegardeDuJour } from './interne/sauvegarde.js';
 
 export const {
-  enregistrerRegistre, enregistrerVue, enregistrerActe, garderRelecture, decouperActe, enregistrerSignature, lireSignature, lireSignatures, statuerSignature, apercuVue,
+  enregistrerVue, enregistrerActe, garderRelecture, decouperActe, enregistrerSignature, lireSignature, lireSignatures, statuerSignature, apercuVue,
   lireVue, lireActe, lireMention, nonLocalises, actesDeVue, vuesAvecImage, retirerImage, compter, etatRegistre, reindexer,
   chercher, noterRecherche, lireRecherche, lireRecherches, registresDe, registresNonNotes, dejaCherche, integrerDepot,
 } = L;
-export { prochaineVue, localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
+export { enregistrerRegistre, trouverRegistre, prochaineVue, localiser, manqueLieu, sauvegarder, sauvegardeDuJour, restaurer, enregistrerReperes, lireReperes, situer };
 
 const ligneActe = (x) => `A${x.id} ${x.type} ${afficherDate(x.date) || 'sans date'}, ${x.lieu ?? 'lieu ?'} : ${x.personnes ?? '-'}${x.lecture === 'partielle' ? ' [partiel]' : ''}${x.reserve ? ' [réservé]' : ''}${x.lieux?.length ? ` | ${x.lieux.join(' ; ')}` : ''}`;
+const direGarde = (l) => l.length && `Déjà connu, inchangé : ${l.join(', ')}. Pour corriger : redonne-le avec son « id ».`;
 const ISSUE = { trouve: 'trouvé', absent: 'absent', lacune: 'LACUNE, source manquante', incomplet: 'INCOMPLET' };
 /** Une recherche en une ligne, la même partout. */
 export const decrireRecherche = (r) => `${[[r.prenoms, r.nom].filter(Boolean).join(' '), r.type, r.lieu, r.debut && (r.fin && r.fin !== r.debut ? `${r.debut}-${r.fin}` : r.debut), r.ou].filter(Boolean).join(', ')} : ${ISSUE[r.issue]}. ${r.resultat ?? ''} (${[r.par, /^\d{4}-/.test(r.faite) ? r.faite.slice(0, 10) : r.faite].filter(Boolean).join(', ')})`;
@@ -21,10 +23,16 @@ const ligneRecherche = (r) => `${r.couverte ? 'DÉJÀ FAITE' : 'recoupe'} ${decr
 
 /** Commandes : ./gen memoire <nom>. json = objet lu dans un fichier ou sur l'entrée standard. */
 export const commandes = {
-  registre: { aide: '<json> crée ou complète un registre', json: true, faire: (a, o) => `R${enregistrerRegistre(a, o)}` },
+  registre: { aide: '<json> crée un registre ou le complète ; reconnu par site et cote ; avec son id : corrige', json: true, faire: (a, o) => { const id = enregistrerRegistre(a, o); return [`R${id}`, direGarde(registreGarde(a, id, o))]; } },
+  registres: {
+    aide: 'registres sans cote, de même cote, et communes sans pays, région ou département', long: true,
+    faire: (a) => { const r = controlerRegistres(a); return [`Arbre ${a.nom} : ${r.total} registre(s), ${r.sansCote.length} sans cote, ${r.memeCote.length} cote(s) partagée(s), ${r.lieux.length} commune(s) à situer`,
+      ...r.sansCote.map((x) => `SANS COTE ${x}`), ...r.memeCote.map((x) => `MÊME COTE ${x.join(' ; ')}`), r.lieux.length && 'À SITUER : complète cette liste, fais-la relire par l’utilisateur, puis ./gen memoire situer-registres', r.lieux.length && `[${r.lieux.map((x) => JSON.stringify(x)).join(',\n')}]`]; },
+  },
+  'situer-registres': { aide: '<json> [{site,commune,pays,region,departement}] sauvegarde l’arbre, puis remplit ce qui est vide ; un lieu incertain reste null', json: true, faire: async (a, o) => { const r = await situerRegistres(a, o); return r.archive ? [`${r.completes} registre(s) situé(s)`, `Sauvegarde d’avant : ${r.archive}`] : 'Rien à compléter.'; } },
   vue: {
     aide: '<json> {registre,numero,fichier | tuiles,colonnes,lignes,date_debut,date_fin,releve,reserve}', json: true,
-    faire: async (a, o) => { const r = await enregistrerVue(a, o); return [`V${r.id}`, r.alerte]; },
+    faire: async (a, o) => { const r = await enregistrerVue(a, o); return [`V${r.id}`, r.alerte, direGarde(gardes(lireVue(a, r.id), o))]; },
   },
   apercu: { aide: '<vue> [--largeur 900] image réduite', faire: (a, o, [v]) => apercuVue(a, num(v), o.largeur && +o.largeur) },
   decouper: { aide: '<acte> <vue> <g,h,l,h en %> recadrage net', faire: (a, o, [ac, v, z]) => decouperActe(a, num(ac), num(v), String(z).split(',').map(Number)) },
@@ -43,7 +51,7 @@ export const commandes = {
     aide: '<registre> vues déjà datées',
     faire: (a, o, [id]) => {
       const { registre: r, vues } = etatRegistre(a, num(id));
-      return [`R${r.id} ${r.commune} ${r.type ?? ''} ${r.debut ?? '?'}-${r.fin ?? '?'} : ${vues.length} vue(s)`,
+      return [`R${r.id} ${[r.commune, r.departement, r.region, r.pays].filter(Boolean).join(', ')} ${r.type ?? ''} ${r.debut ?? '?'}-${r.fin ?? '?'} : ${vues.length} vue(s)`,
         ...vues.map((v) => `v${v.numero} (V${v.id}) ${[v.date_debut, v.date_fin].filter(Boolean).join(' → ') || 'non datée'}, relevé ${v.releve}${v.image ? '' : ', sans image'}`)];
     },
   },

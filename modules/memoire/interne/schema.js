@@ -4,6 +4,7 @@ import './audit.js';
 declarerSchema(`
 CREATE TABLE IF NOT EXISTS registres(id INTEGER PRIMARY KEY, site TEXT, depot TEXT, cote TEXT, commune TEXT, commune_plat TEXT,
   type TEXT, debut INTEGER, fin INTEGER, url TEXT, reserve INTEGER DEFAULT 0, note TEXT);
+CREATE TABLE IF NOT EXISTS registres_lieux(registre_id INTEGER PRIMARY KEY REFERENCES registres(id), pays TEXT, region TEXT, departement TEXT);
 CREATE TABLE IF NOT EXISTS vues(id INTEGER PRIMARY KEY, registre_id INTEGER REFERENCES registres(id), numero INTEGER, url TEXT,
   reference TEXT, image TEXT, largeur INTEGER, hauteur INTEGER, date_debut TEXT, date_fin TEXT,
   releve TEXT DEFAULT 'aucun' CHECK(releve IN ('aucun','partiel','complet')), reserve INTEGER DEFAULT 0, note TEXT,

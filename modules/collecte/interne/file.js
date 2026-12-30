@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { ouvrirArbre, inserer } from '../../../commun/base.js';
 import { agir, geste } from '../../audit/contrat.js';
-import { enregistrerRegistre, enregistrerVue, garderRelecture, lireActe, vuesAvecImage, actesDeVue } from '../../memoire/contrat.js';
+import { trouverRegistre, enregistrerRegistre, enregistrerVue, garderRelecture, lireActe, vuesAvecImage, actesDeVue } from '../../memoire/contrat.js';
 import { enregistrer } from '../../lecture/contrat.js';
 import { ELEMENTS, noterRecherche, trouverId } from '../../validation/contrat.js';
 import { omissions } from '../../entourage/contrat.js';
@@ -49,11 +49,12 @@ export async function deposer(a, d, agent, { source, local = false, relu = false
   // Relecture d'une image déjà gardée : aucune page n'est ouverte, donc aucun site à réserver.
   if (local) {
     if (!agent) throw new Error('Indique --agent <nom>'); const g = vuesAvecImage(a).find((v) => v.id === d.vue?.id); if (!g) throw new Error('--local : « vue.id » d\'une vue dont l\'image est gardée');
-    const { id, ...reste } = d.vue; d = { ...d, registre: { site: g.site, cote: g.cote, commune: g.commune }, vue: { ...reste, numero: g.numero } };
+    const { id, ...reste } = d.vue; d = { ...d, registre: { id: g.registre_id, site: g.site, cote: g.cote, commune: g.commune }, vue: { ...reste, numero: g.numero } };
   }
   const s = local ? { code: 'local' } : exigerTenant(a, d.registre?.site ?? d.site, agent, source);
   if (d.vue && !d.registre) throw new Error('Une vue demande son registre');
   if (d.registre && (!d.registre.cote || !d.registre.commune)) throw new Error('Registre : « cote » et « commune » exigées');
+  if (d.registre) trouverRegistre(a, d.registre); // un registre à trancher revient tout de suite à l'agent
   if (!d.vue && !d.recherche) throw new Error('Rien à déposer : ni vue, ni recherche'); if (d.vue && d.vue.numero == null) throw new Error('Vue : « numero » exigé'); if (d.actes?.length && !d.vue) throw new Error('Des actes sans vue');
   for (const x of d.actes ?? []) {
     const trop = Object.keys(x).filter((c) => !CHAMPS.includes(c)); if (trop.length) throw new Error(`Acte : clés inconnues ${trop.join(', ')}`);
@@ -75,7 +76,7 @@ export async function deposer(a, d, agent, { source, local = false, relu = false
     if (!existsSync(copie)) writeFileSync(copie, tampon); d = { ...d, vue: { ...d.vue, fichier: copie } };
   }
   const essai = mkdtempSync(join(tmpdir(), 'collecte-')); let b;
-  try { b = ouvrirArbre('blanc', essai, { ecriture: true }); await integrer(b, d, { blanc: true }); } finally { b?.db.close(); rmSync(essai, { recursive: true, force: true }); }
+  try { b = ouvrirArbre('blanc', essai, { ecriture: true }); await integrer(b, d.registre ? { ...d, registre: { ...d.registre, id: undefined, distinct_de: undefined } } : d, { blanc: true }); } finally { b?.db.close(); rmSync(essai, { recursive: true, force: true }); }
   const contenu = JSON.stringify({ ...d, agent }), empreinte = createHash('sha256').update(JSON.stringify(d)).digest('hex'), attente = dossierFile(a, 'attente');
   const nom = `${new Date().toISOString().replace(/[:.]/g, '')}-${s.code}-${randomBytes(3).toString('hex')}.json`;
   // Écrit à côté, puis renommé : l'écrivain ne voit jamais un fichier à moitié écrit.

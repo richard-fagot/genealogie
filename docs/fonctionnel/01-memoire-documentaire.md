@@ -5,7 +5,7 @@
 ## Attendu
 - Conserver registres, vues, actes, mentions et recherches, y compris les actes sans lien avec la famille et les recherches sans résultat.
 - Rattacher chaque recherche aux personnes pour qui elle a été faite, avec l'acte visé et son issue : trouvé, absent, lacune ou incomplet. Leurs fiches l'affichent.
-- Retrouver chaque acte **sans son lien**, qui peut changer : site, dépôt, commune, registre, cote, vue, page, endroit de l'image. Un nouvel acte sans ces coordonnées est refusé, sauf raison écrite.
+- Retrouver chaque acte **sans son lien**, qui peut changer : site, dépôt, pays, région, département, commune, registre, cote, vue, page, endroit de l'image. Un nouvel acte sans ces coordonnées est refusé, sauf raison écrite.
 - Ne conserver l'image que si une personne de l'arbre, candidats compris, figure sur la page (demande de l'utilisateur, 24/12/2026). Tous les actes de cette page sont alors transcrits et situés. Sinon, une fois tout transcrit, situé et le lien revérifié, l'image est effacée, après accord sur la liste.
 - L'image conservée l'est avec le recadrage de l'acte, dans la meilleure définition obtenue. Une image en tuiles est reconstituée en entier ; une tuile manquante est une erreur signalée.
 - Aucun acte utilisé pour une personne sans son image, y compris reconstitué (demande de l'utilisateur, 24/12/2026). Une commande liste ceux qui n'en ont pas.
@@ -18,6 +18,8 @@
 - Chercher par nom, prénom, lieu, période ou mot du texte, malgré accents et variantes d'orthographe.
 
 ## Règles
+- Un registre se reconnaît à son site et à sa cote, jamais à son adresse web. Même cote mais commune, type ou années contradictoires : rien n'est écrit tant que Claude n'a pas tranché.
+- Un registre ou une vue déjà connus sont complétés, jamais remplacés ; une correction nomme son numéro.
 - Un acte déjà relevé n'entre pas une seconde fois : même vue, même type, même jour et même première personne. Date ou nom écrits autrement compris, si les deux zones se recouvrent ; deux jumeaux restent deux actes.
 - Les réponses à Claude sont courtes et limitées en nombre, avec un renvoi vers le détail.
 - Une lecture est enregistrée tout de suite : une interruption ne perd rien.

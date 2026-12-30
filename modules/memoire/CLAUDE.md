@@ -10,9 +10,10 @@ Rôle : garder registres, vues, actes, mentions, recherches et images. Ne rien r
 
 ## Usage
 ```
-echo '{"site":"ad31","commune":"Gensac","type":"mariages","debut":1843,"fin":1852,"cote":"1E3","url":"…"}' | ./gen memoire registre
+echo '{"site":"ad31","commune":"Gensac","type":"mariages","debut":1843,"fin":1852,"cote":"1E3","pays":"France","region":"Occitanie","departement":"Haute-Garonne","url":"…"}' | ./gen memoire registre
 echo '{"registre":1,"numero":112,"tuiles":"/chemin","colonnes":4,"lignes":3,"date_debut":"12 mai 1845"}' | ./gen memoire vue
 ```
+**Registre** : reconnu par site et cote, jamais par son adresse (décision 039). Registre ou vue connus : seul le vide se remplit ; corriger demande l'`id`. « À trancher » : `"id":12` (c'est lui) ou `"distinct_de":[12]`. Contrôle : `./gen memoire registres`, puis `situer-registres` pour les lieux, liste relue par l'utilisateur.
 **Un acte entre par `./gen lecture enregistrer`**, avec ce qu'il dit de chacun. `enregistrerActe` refuse d'écrire hors de cette porte (`commun/porte.js`, décision 034) ; seul un « document » de `depot/` passe.
 `zones` = [gauche, haut, largeur, hauteur] en % de la vue, exigé pour un nouvel acte, avec cote et numéro de vue. Impossible : `"sans_localisation":"raison"`. Table ou index : un acte `registre_page` par page, une mention par ligne lue. Oublis : `./gen memoire sans-localisation`.
 Compléter = `id` de l'acte et **seulement ce qui change** ; une personne déjà citée porte son `id` (`voir-acte`), sinon la porte refuse. « Acte déjà relevé » : même vue, type et jour, et même première personne, à la graphie près si les zones se recouvrent ; complète l'acte indiqué. Vue entièrement relevée : `"releve":"complet"`.
@@ -36,5 +37,4 @@ Un bloc = des lignes régulières ; `[début, gauche %, droite %]` pour une lign
 - La clé phonétique est large : elle sert à trouver, pas à prouver.
 - `deja-cherche` : « DÉJÀ FAITE » couvre toute la période demandée, « recoupe » une partie, ou une recherche incomplète.
 - Noter une recherche : `./gen validation noter-recherche`, qui la rattache aux personnes.
-- `cache/` et `journal/` sont jetables et hors sauvegarde.
-- Toute écriture passe par `geste` (module audit), pas `transaction` ; les mots sont dans `interne/audit.js`. `garderRelecture` y garde la seconde lecture d'un acte déjà transcrit.
+- `cache/` et `journal/` : jetables, hors sauvegarde. Toute écriture passe par `geste` (module audit), pas `transaction` ; les mots sont dans `interne/audit.js`. `garderRelecture` y garde la seconde lecture d'un acte déjà transcrit.

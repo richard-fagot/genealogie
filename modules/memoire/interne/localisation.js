@@ -1,4 +1,5 @@
 // Où retrouver un acte sans son adresse web : site, commune, registre, cote, vue, endroit de la page. Calcul pur.
+import { plat } from '../../../commun/noms.js';
 
 /** @param {number[]} zone gauche, haut, largeur, hauteur en % de la vue */
 export function verifierZone(zone) {
@@ -28,7 +29,7 @@ export function localiser(v) {
   const image = nomImage(v.url), annees = v.debut && (v.fin && v.fin !== v.debut ? `${v.debut}-${v.fin}` : v.debut);
   // Une référence de fichier du dépôt dit d'où vient l'image, pas où elle est en ligne.
   const page = v.reference && !v.reference.includes('depot/') ? v.reference : null;
-  return [v.site ?? v.depot, v.commune, [v.registre, annees].filter(Boolean).join(' '), v.cote && `cote ${v.cote}`, v.numero != null && `vue ${v.numero}${image ? ` (image ${image})` : ''}`, page, v.zone && direZone(v.zone)].filter(Boolean).join(' › ');
+  return [v.site ?? v.depot, v.departement && !plat(v.commune).includes(plat(v.departement)) ? `${v.commune} (${v.departement})` : v.commune, [v.registre, annees].filter(Boolean).join(' '), v.cote && `cote ${v.cote}`, v.numero != null && `vue ${v.numero}${image ? ` (image ${image})` : ''}`, page, v.zone && direZone(v.zone)].filter(Boolean).join(' › ');
 }
 /** Ce qui manque pour retrouver l'acte dans cette vue. */
 export const manqueLieu = (v) => [!(v.site ?? v.depot) && 'site', !v.cote && 'cote', v.numero == null && 'numéro de vue', !v.zone && 'zone'].filter(Boolean);
