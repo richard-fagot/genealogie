@@ -6,13 +6,14 @@ Rôle : individus, faits et liens avec leur statut ; actes à valider, qui font 
 - **Contrat** : `contrat.js`. **Commandes** : `./gen validation`. **Tests** : `node --test modules/validation`.
 ## Dossier (`./gen validation proposer dossier.json`)
 ```
-{"id": "si connu", "nom", "prenoms", "sexe": "M|F",
+{"id": "si connu", "distincte_de": ["id"], "nom", "prenoms", "sexe": "M|F",
  "avis", "preuves", "doutes", "contradictions", "homonymes", "leve",
  "faits":   [{"type":"NAISSANCE","date","lieu","valeur","confiance","sources":[12,"texte libre"]}],
  "parents": [{"id","role":"pere|mere","nature":"biologique|reconnaissance|adoption","confiance","sources"}],
  "enfants": [même forme], "unions": [{"conjoint":"id","confiance","sources","faits":[{"type":"MARIAGE","date"}]}],
  "mentions":[{"id":34,"confiance"}]}
 ```
+- **Sans `id`, une fiche qui ressemble à une autre est refusée** (décision 038, `ressemblants.js`), avec dates, parents et conjoints des fiches proches. C'est elle : son `id`, et le dossier **complet**. Quelqu'un d'autre : `distincte_de`, et la différence dans `preuves`. Refus : même nom et prénoms inclus ; même nom, un prénom et un proche communs ; ou parent déjà en place chez l'enfant. `completer` ne contrôle pas : qui crée par lui appelle `ressemblants` avant (`televersement`).
 - `mentions` : le nom tel que l'acte l'écrit, jamais complété d'après la fiche. Source : un nombre = un acte ; un texte = un indice. Confiance : `prouve` (acte exigé), `probable`, `possible` : ta certitude, jamais affichée comme « prouvé » (décision 022).
 - **Confiance d'une mention = certitude sur l'identité.** `probable` ou `possible` : l'acte reste candidat, le doute affiché vient de `note`, sinon de `homonymes` ou `doutes`.
 - Un acte pas transcrit en entier, ou pas traduit, reste candidat. Impossible : `"sans_transcription": "raison"` sur l'acte. Sans `avis` : **candidat** (statut `en_cours`), hachuré. Aucune limite de générations. « À revoir » a le même statut : seule la dernière décision le distingue (`aRevoir`, `statutClair`).
@@ -35,6 +36,5 @@ Seule entrée pour noter une recherche ; `memoire` la garde, ce module la rattac
 - Renvoyer un dossier remplace les éléments encore proposés : donner le dossier **complet**, pas l'ajout seul. `completer`, lui, ajoute sans rien retirer ni doubler, et crée un candidat sans `id` ; la fiche Markdown s'écrit après, avec `ecrireFicheIndividu`. `deplacerSource` : un acte passe à la date qu'il écrit ; `corrigerFait` : l'utilisateur change ce que l'acte dit ; `affecter` : il choisit une autre personne, sans rouvrir l'ancienne fiche. `acte/texte` et `acte/traduction` se jugent à part. `declarer` avec `vider` garde les actes reliés aux données déclarées.
 - `doutes` et `homonymes` affichent « À regarder » : n'y mettre que de vrais doutes, le reste va dans `preuves`.
 - Parent de la racine d'un autre arbre : refusé à l'écriture (`racinesAilleurs`, décision 017). `sujets(lot)` : à qui est chaque acte, un mariage aux deux époux ; `genre(type)`, `vies(lot)` : calcul pur, servent à `site` et `avancement`.
-- `porteur` = l'individu dont la fiche présente l'élément. Valider X ne valide que ce que X porte. Version = empreinte de ce que la fiche porte et des actes cités. Corriger un acte périme la décision.
-- Rejet après contradiction : l'individu sort de l'arbre. Rejet d'un complément : lui seul est écarté. `a_revoir` : `./gen validation a-revoir` rend les remarques ; c'est à Claude d'écrire la demande dans `arbres/<arbre>/recherche/demandes/`.
+- `porteur` = l'individu dont la fiche présente l'élément. Valider X ne valide que ce que X porte. Version = empreinte de ce que la fiche porte et des actes cités. Corriger un acte périme la décision. Rejet après contradiction : l'individu sort de l'arbre. Rejet d'un complément : lui seul est écarté. `a_revoir` : `./gen validation a-revoir` rend les remarques ; c'est à Claude d'écrire la demande dans `arbres/<arbre>/recherche/demandes/`.
 - `decider` exige la version affichée ; `annulerDecision` rend l'état d'avant, sauf si un nouveau dossier a été proposé depuis. Signatures et images sont hors de la version : elles ne périment rien. `carnetDe` et `informations` peuvent citer des vivants : jamais dans la version publiée. `images` : pages à compléter, pages sans personne de l'arbre. `purger-images` efface ces dernières, transcrites et localisées, **après accord de l'utilisateur sur la liste** ; `--confirmer` sauvegarde puis efface. Écrire par `geste`, dire les mots dans `interne/audit.js` (module audit).

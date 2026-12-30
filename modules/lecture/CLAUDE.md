@@ -17,6 +17,7 @@ Rôle : ce qu'un acte dit, mention par mention, et ce qu'on attend de lui. Ne co
 - Avant le 20 septembre 1792, un acte noté « naissance » est un baptême : la grille accepte les deux.
 - **Une réponse manquante est refusée à Claude**, avec la liste ; l'utilisateur n'est jamais bloqué. `tolerer` : dépôt, après deux renvois ; `manques` rend ce qui reste.
 - Acte déjà en base (`id`) : jamais refusé pour ce qui lui manquait avant.
+- **Personne déjà citée** (décision 038) : dans un acte complété, une personne sans `id` qui ressemble à une autre que l'envoi ne cite pas est refusée à Claude, quel que soit le rôle. C'est elle : donne son `id`. Vrai homonyme (père et fils) : cite le premier par son `id` (`{"id":12}` suffit), l'autre sans. Comparaison : `dejaCitees`, dans `commun/ressemblance.js`. `corrigerPersonne`, geste de l'utilisateur, n'est pas contrôlé.
 - `de`, `vers` : rang dans `mentions`, depuis 0. Dans un dépôt, Claude numérote depuis 1 (`televersement/interne/lecture.js` convertit).
 - La base refuse toute écriture hors de la porte (`commun/porte.js`, décision 034), sqlite3 compris. Seul ce module l'ouvre ; dans les tests, `sansPorte`. Un déclencheur ne se modifie pas en changeant le code : `IF NOT EXISTS` garde l'ancien, il faut le renommer.
 - Lien écrit (`liens_lus`) : remplace celui que les rôles laissaient déduire.

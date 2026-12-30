@@ -24,6 +24,8 @@ Retrouver, prouver et présenter les ancêtres de l'utilisateur. Tout est en fra
 | Propositions acceptées et recherches tirées des avis | `./gen avis bilan`, au début de chaque séance |
 | Personnes de l'arbre dans un acte déjà lu, autre voie quand une source manque | `./gen reperage bilan`, au début de chaque séance ; `voir <personne>` avant toute recherche en ligne |
 | Témoins oubliés, proches à relier, pistes à chercher | `./gen entourage bilan`, au début et à la fin de chaque séance ; ascendant bloqué : `pistes <personne>` |
+| Compléter un acte | `./gen memoire voir-acte <acte>` pour les numéros, puis `./gen lecture enregistrer` avec l'`id` de l'acte, **seulement ce qui change**, et l'`id` de chaque personne déjà citée |
+| Créer une fiche | D'abord `./gen validation individus <nom>`, puis `./gen validation proposer` ; elle est refusée si quelqu'un de l'arbre lui ressemble |
 | Accès à un site | `./gen collecte autorises`, puis sa ligne dans `arbres/.sites/sites.md`, sinon dans `docs/sites.md` |
 | Reprendre après une coupure | `arbres/<arbre>/recherche/reprise.md` (à tenir à jour en fin de séance) |
 | Famille connue | `arbres/<arbre>/recherche/famille.md` |
@@ -63,6 +65,8 @@ Avant chaque tâche, cherche le moyen qui consomme le moins de tokens à qualit�
    **Tout acte rattaché à la famille garde son image**, et tous les actes de cette page sont transcrits, acte reconstitué compris. L'accord donné au site couvre cette copie. Contrôle : `./gen validation sans-image` et `images`. Une page sans personne de l'arbre ne garde que ses textes.
    **Tout témoin, parrain ou déclarant est une personne de l'acte** : âge, métier, lieu, et la parenté mot pour mot dans `note` (« oncle de l'épouse », « sans parenté »).
    **Toute recherche est notée**, échec et lacune compris, et rattachée aux personnes : `./gen validation noter-recherche`, avant de changer de registre ou de site.
+   **Une personne n'existe qu'une fois** : citée une fois dans un acte, une seule fiche dans l'arbre, un acte entré une seule fois (décision 038). Un refus « déjà citée », « Acte déjà relevé » ou « Déjà dans l'arbre ? » se lit : compare dates, parents et conjoint, puis complète la bonne avec son `id`. Quelqu'un d'autre : dis-le comme le refus l'indique, avec la différence. Jamais un nom ou un rôle changé pour passer.
+   **Doublon déjà en base** : montre-le à l'utilisateur. Deux fiches : il choisit la bonne personne sur la page de chaque acte, tu reportes ce que l'autre fiche était seule à dire, puis il la rejette. Une personne citée en double ou un acte en double : aucune commande ne les retire, demande-lui.
 3. **Pas de source, pas de fait.** Un arbre en ligne est un indice, jamais une preuve.
 4. **L'utilisateur seul valide**, acte par acte : un acte validé place dans l'arbre les personnes qu'il cite. Tu proposes, avec tes preuves et tes doutes. **Lui seul prouve** : une donnée est « prouvée » quand il a validé un acte qui la contient ; toi, tu donnes une confiance aux actes (décision 022). Identité pas sûre = rattachement `probable` ou `possible`, jamais `prouve`.
    **Cherche les parents directs.** Témoins, oncles, frères et sœurs servent à enrichir la preuve ou à débloquer un ascendant (`./gen entourage pistes`) : on cherche leurs actes pour cela, jamais pour eux-mêmes (décision 026).

@@ -3,6 +3,7 @@ import { inserer } from '../../../commun/base.js';
 import { geste } from '../../audit/contrat.js';
 import * as D from './donnees.js';
 import * as F from './fiches.js';
+import { ressemblants } from './ressemblants.js';
 import { resoutenir } from './traces.js';
 
 const LIENS = ['faits', 'filiations', 'unions', 'rattachements'], CHOIX = ['valide', 'a_revoir', 'rejete'];
@@ -10,8 +11,16 @@ const tous = (a, sql, ...p) => a.db.prepare(sql).all(...p), un = (a, sql, ...p) 
 const maj = (a, id, o) => { for (const [c, v] of Object.entries(o)) a.db.prepare(`UPDATE individus SET ${c}=? WHERE id=?`).run(v, id); };
 const chemin = (a, id) => `${a.dossier}/fiches/individus/${F.nomFiche(a, id)}`;
 
-/** @returns {{id:string, pret:boolean, version?:string, chemin:string}} */
-export function proposer(a, dossier) {
+/**
+ * Sans « id » : crée une fiche, sauf si quelqu'un de l'arbre lui ressemble. Claude complète alors la bonne, ou écrit pourquoi c'est une autre personne.
+ * @returns {{id:string, pret:boolean, version?:string, chemin:string}}
+ */
+export function proposer(a, { distincte_de, ...dossier }) {
+  if (!dossier.id) {
+    if (distincte_de?.length && !dossier.preuves?.trim()) throw new Error('« distincte_de » demande la différence, dans « preuves »');
+    const l = ressemblants(a, { ...dossier, distincte_de });
+    if (l.length) throw Object.assign(new Error(`Déjà dans l’arbre ? ${l.map((x) => x.texte).join(' ; ')}. Aucune fiche créée. Si c’est elle, donne son « id » ; sinon « distincte_de »: ["id"], et la différence dans « preuves »`), { code: 'ressemble' });
+  }
   const r = D.enregistrerDossier(a, dossier);
   if (r.pret) return { ...r, version: F.ouvrirDossier(a, r.id), chemin: chemin(a, r.id) };
   F.fermerDossier(a, r.id); F.ecrireFicheIndividu(a, r.id);

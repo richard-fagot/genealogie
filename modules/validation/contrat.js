@@ -12,12 +12,13 @@ import { informations, etatsActes, actesValides, verifier, appliquerActes, comme
 import { verifDe, etatDonnee, etatCouple } from './interne/verifications.js';
 import { aIdentifier, affectationsSansRaison, justifierAffectation, refusees, reprendreAffectations } from './interne/affectations.js';
 import { confianceActe, estReconstitue } from './interne/confiance.js';
+import { ressemblants } from './interne/ressemblants.js';
 import { genre, sujets, vies } from './interne/sujets.js';
 import { decrireRecherche, lireActe } from '../memoire/contrat.js';
 import { geste } from '../audit/contrat.js';
 import { plat } from '../../commun/noms.js';
 
-export { lireIndividus, declarer, dossier, nomComplet, nomFiche, ecrireFicheIndividu, proposer, completer, rouvrir, detacher, affecter, decider, annulerDecision, aRevoir, aValider, carnetDe, recherchesDe, signatures, deciderSignature, versionSignature, actesSansImage, etatImages, purgerImages,
+export { lireIndividus, declarer, dossier, nomComplet, nomFiche, ecrireFicheIndividu, proposer, ressemblants, completer, rouvrir, detacher, affecter, decider, annulerDecision, aRevoir, aValider, carnetDe, recherchesDe, signatures, deciderSignature, versionSignature, actesSansImage, etatImages, purgerImages,
   lignee, racineDe, fratrieDe, informations, actesAValider, verifier, verifDe, etatDonnee, etatCouple, confianceActe, estReconstitue, deplacerSource, corrigerFait, etatsActes, actesValides, aIdentifier, refusees, arbitrer, arbitragesDe, sujetDe, commenter, effacerCommentaire, transmettre, reglerFil, repondre, donnerAvis, motsDeClaude, genre, sujets, vies, ELEMENTS };
 
 /** Accepte un début d'identifiant (8 caractères suffisent). */
@@ -45,7 +46,7 @@ function ecartees(a, sujet, s) {
 }
 export const commandes = {
   proposer: {
-    aide: '<json> {id?,nom,prenoms,sexe,avis,preuves,doutes,contradictions,homonymes,leve,faits,parents,enfants,unions,mentions} ; voir CLAUDE.md', json: true,
+    aide: '<json> {id?,distincte_de?:[ids],nom,prenoms,sexe,avis,preuves,doutes,contradictions,homonymes,leve,faits,parents,enfants,unions,mentions} ; voir CLAUDE.md', json: true,
     faire: (a, o) => { const r = proposer(a, o); const nus = actesDe(dossier(a, r.id)).filter((n) => sansImage(lireActe(a, n))); return [`${r.id} ${r.pret ? 'à valider' : 'candidat, rien à valider'}`, nus.length && `IMAGE NON CONSERVÉE : ${nus.map((n) => `A${n}`).join(', ')}`].filter(Boolean); },
   },
   'a-valider': {

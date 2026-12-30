@@ -22,6 +22,7 @@ Rôle : l'utilisateur dépose un document sur une fiche ; un Claude séparé le 
 - L'avis de Claude va dans les commentaires de l'acte (`donnerAvis`), jamais sur la fiche de la personne.
 - Une transcription existante n'est jamais changée : l'écart devient un doute. Un acte où des personnes sont déjà rattachées ne reçoit que l'image, la zone et ce qui était vide.
 - Personne citée sans fiche : créée seulement si un lien ou un couple la relie à l'arbre. Second père ou seconde mère : jamais écrit, dit dans `suite`.
+- Acte connu, numéro de personne oublié par Claude : `reconnaitre` le retrouve ; deux possibilités : personne n'est ajouté, c'est dit dans `suite`. Personne « nouvelle » qui ressemble à une fiche (`ressemblants`) : citée dans l'acte, sans fiche, et dit dans `suite` (décision 038).
 - Rôles ramenés aux codes (`pere_epoux`) dans `appliquer.js` : `sujets` et `parente-citee` en dépendent.
 - Photo de téléphone : redressée à la réception, sinon les zones tombent à côté.
 - La file est la table : site fermé, rien n'est perdu. Un échec attend « Réessayer » : il n'est jamais relancé seul, même à la réouverture.

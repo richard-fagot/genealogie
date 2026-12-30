@@ -15,7 +15,7 @@ echo '{"registre":1,"numero":112,"tuiles":"/chemin","colonnes":4,"lignes":3,"dat
 ```
 **Un acte entre par `./gen lecture enregistrer`**, avec ce qu'il dit de chacun. `enregistrerActe` refuse d'écrire hors de cette porte (`commun/porte.js`, décision 034) ; seul un « document » de `depot/` passe.
 `zones` = [gauche, haut, largeur, hauteur] en % de la vue, exigé pour un nouvel acte, avec cote et numéro de vue. Impossible : `"sans_localisation":"raison"`. Table ou index : un acte `registre_page` par page, une mention par ligne lue. Oublis : `./gen memoire sans-localisation`.
-Compléter = renvoyer le même objet avec `id`. Vue entièrement relevée : `"releve":"complet"`.
+Compléter = `id` de l'acte et **seulement ce qui change** ; une personne déjà citée porte son `id` (`voir-acte`), sinon la porte refuse. « Acte déjà relevé » : même vue, type et jour, et même première personne, à la graphie près si les zones se recouvrent ; complète l'acte indiqué. Vue entièrement relevée : `"releve":"complet"`.
 
 Acte en langue étrangère : `"langue":"néerlandais","traduction":"…","traduit_par":"L'utilisateur|Claude"`, jamais dans `texte`.
 

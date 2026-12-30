@@ -115,3 +115,11 @@ test('reindexer : un nom polonais écrit avec l’ancienne règle se retrouve, e
   assert.equal(refaire(), 3); assert.deepEqual(['Wrzolek', 'Wrzołek'].map(n), [1, 1]); assert.equal(refaire(), 0);
   const plats = (t) => t.replace(/"(nom|prenoms|lieu)_(plat|phon)":[^,}]*/g, ''); assert.equal(plats(JSON.stringify(M.lireActe(a, id))), plats(avant));
 });
+
+test('un acte déjà relevé est reconnu malgré la graphie ; deux actes voisins restent deux', async () => {
+  const { a } = neuf(), registre = M.enregistrerRegistre(a, { site: 'AD31', commune: 'Gensac', cote: '1E3' }), { id: vue } = await M.enregistrerVue(a, { registre, numero: 5 });
+  const bapteme = (prenoms, haut, plus = {}) => M.enregistrerActe(a, { type: 'bapteme', date: '3 juin 1766', vues: [vue], zones: { [vue]: [0, haut, 50, 20] }, mentions: [{ role: 'enfant', nom: 'Nodel', prenoms }], ...plus }), deja = (...x) => assert.throws(() => bapteme(...x), /^Error: Acte déjà relevé : A1\./);
+  bapteme('Jean Louis', 10); deja('Jean Louis', 12); deja('Louis', 12); deja('Jean Louis', 12, { mentions: [{ role: 'enfant', nom: 'Nodell', prenoms: 'Jean Louis' }] }); deja('Jean Louis', 12, { date: '03/06/1766' });
+  assert.ok(bapteme('Jean', 40).id, 'un jumeau, plus bas sur la page'); assert.ok(bapteme('Marie', 12).id, 'un autre enfant'); assert.ok(bapteme('Jean Louis', 70, { mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Paul' }, { role: 'parrain', nom: 'Nodel', prenoms: 'Jean Louis' }] }).id);
+  assert.ok(bapteme('Jean Louis', 12, { mentions: [{ role: 'defunt', nom: 'Nodel', prenoms: 'Jean Louis' }] }).id, 'cité ici à un autre titre');
+});
