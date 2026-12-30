@@ -43,11 +43,13 @@ export function arbreActe({ type, texte, mentions = [] }) {
   // Une page ou une table entière mêle plusieurs familles : aucun lien sûr entre ses lignes.
   if (!texte?.trim() || !mentions.length || /^(registre_page|table_)/.test(type)) return null;
   const mariage = /^mariage/.test(type), liens = [], vides = [];
-  const gens = mentions.map((m, i) => {
+  const cites = mentions.map((m, i) => {
     const r = plat(m.role), hors = AILLEURS.test(m.note ?? ''), notes = hors ? [] : morceaux(m.note).map(plat), femme = m.sexe ? m.sexe === 'F' : /^(grand |premiere )?(mere|epouse|marraine|femme|fille|petite|defunte|tante|soeur|belle|declarante)\b/.test(r);
     const roles = [[/\btemoin/, 'témoin'], [/\bparrain/, 'parrain'], [/\bmarraine/, 'marraine'], [/\bdeclarant/, femme ? 'déclarante' : 'déclarant']].filter(([e, mot]) => e.test(r) || notes.includes(plat(mot)) || notes.includes(`aussi ${plat(mot)}`)).map(([, mot]) => mot);
     return { id: `p${i + 1}`, m, r, femme, roles, nom: nomEcrit(m), patronyme: plat(m.nom), voisin: /\bvoisine?\b/.exec([r, ...notes.filter((n) => /^voisine?$/.test(n))].join(' '))?.[0], notes };
   });
+  // Un recensement passe d'un ménage au suivant : seul le premier se dessine, les autres se lisent. Sans cela, la femme du second irait au premier chef.
+  const chefs = mariage ? [] : cites.filter((g) => /^chef/.test(g.r)).map((g) => cites.indexOf(g)), debut = /^recensement/.test(type) ? chefs[0] ?? 0 : 0, gens = cites.slice(debut, chefs[1]), menages = chefs.slice(1).map((d, i) => cites.slice(d, chefs[i + 2]));
   const role = (e) => gens.find((g) => e.test(g.r)), E = mariage ? role(/^epoux$/) : null, F = mariage ? role(/^epouse$/) : null, S = mariage ? null : SUJETS.map(role).find(Boolean) ?? null;
   const enfants = !mariage && S?.r === 'enfant' ? gens.filter((g) => g.r === 'enfant') : [], sujets = new Set([E, F, S, ...enfants].filter((g) => g && !/^chef/.test(g.r)));
   const racines = [E, F, S].filter(Boolean);
@@ -97,6 +99,8 @@ export function arbreActe({ type, texte, mentions = [] }) {
   const parrains = reste.filter((g) => g.roles.some((r) => /^(parrain|marraine)$/.test(r))), declarants = reste.filter((g) => !temoins.includes(g) && !parrains.includes(g) && g.roles.length);
   const groupes = [['Parrain et marraine', parrains], ['Déclarants', declarants], ...(deux ? [['Témoins du marié', temoins.filter((g) => cote(g) === 'marié')], ['Témoins de la mariée', temoins.filter((g) => cote(g) === 'mariée')]] : [['Témoins', temoins]]), ['Autres personnes', reste.filter((g) => !g.roles.length)]]
     .filter(([, l]) => l.length).map(([titre, l]) => ({ titre, personnes: l.map(dire) }));
+  const membres = (l) => l.map((g) => [g.nom, g.m.role, g.m.metier].filter(Boolean).join(', ')); if (debut) groupes.push({ titre: 'Ménage commencé plus haut', personnes: membres(cites.slice(0, debut)) });
+  for (const [chef, ...l] of menages) groupes.push({ titre: `Ménage de ${chef.nom ?? 'nom inconnu'}`, personnes: [[chef.nom, chef.m.metier].filter(Boolean).join(', '), ...membres(l)] });
   if (!liens.length && !groupes.length) return null;
   return { racines: liens.length ? racines.map((g) => g.id) : [], personnes: tous().filter((g) => lies.has(g.id)).map((g) => ({ id: g.id, nom: g.nom, detail: g.m ? detail(g) : '', sujet: sujets.has(g) })), liens, groupes };
 }

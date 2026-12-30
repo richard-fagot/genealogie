@@ -5,6 +5,7 @@ docs/maquettes/
 Backlog.md
 PROMPT-CREATION.md
 evolution-site/
+justification/
 depot/*
 !depot/LISEZMOI.md
 .env

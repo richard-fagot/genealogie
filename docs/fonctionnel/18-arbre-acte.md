@@ -14,5 +14,6 @@ Un petit arbre des personnes que l'acte nomme, avec leurs liens de parenté. Il 
 - Dans une case : le nom, puis métier, décédé, témoin, parrain, marraine, déclarant. Jamais de mot de parenté, de légende, de bouton ni de lien vers une fiche.
 - Sous l'arbre, en texte : ceux qui n'ont pas de parenté, ou une parenté trop vague (« beau-frère de l'époux »).
 - Aucun lien : seulement le texte. Acte non transcrit, table ou page entière de registre : rien.
+- Recensement à plusieurs ménages : le premier est dessiné, les autres sont écrits dessous, chacun à part. Des personnes citées avant le premier chef forment un « Ménage commencé plus haut ».
 - Trop large : l'arbre défile dans son cadre, jamais la page.
 - Version partagée : absent si l'acte cite une personne protégée.

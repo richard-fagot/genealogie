@@ -14,6 +14,7 @@ Rôle : dessiner les liens de parenté qu'un acte dit entre les personnes qu'il 
 - « Beau-frère », « bel oncle », « cousin » sans parents cités : trop vague, en texte avec le mot de l'acte.
 - Côté d'un oncle ou d'un cousin : écrit (« maternel »), sinon déduit du nom de famille, sinon pointillés vers les deux parents.
 - Nom affiché = nom relevé dans la mention, sauf note « nommé « X » dans l'acte ». Un nom corrigé sans cette note s'affiche corrigé.
+- Recensement : un nouveau « chef » ouvre un autre ménage, écrit en texte ; ses membres doivent le suivre dans la liste des personnes.
 - `registre_page` et `table_…` : plusieurs familles mêlées, jamais d'arbre.
 - Hauteurs mesurées dans la page : un nom long agrandit tout son rang.
 - Publication : `filtre.js` vide les mentions d'un acte qui cite une personne protégée ; sans elles, pas d'arbre.

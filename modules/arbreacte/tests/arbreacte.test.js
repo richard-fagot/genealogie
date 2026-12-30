@@ -70,6 +70,11 @@ test('les noms sont ceux de l’acte ; un nom long agrandit son rang', () => {
   const { cases } = placer(r, (ids) => ids.length === 2 ? 78 : 44); assert.deepEqual([...cases].map((c) => c.h).sort(), [44, 78, 78]);
 });
 
+test('recensement : la femme et le fils du second ménage ne vont pas au premier chef', () => {
+  const r = acte('recensement', m('chef', 'Luc Roux', 'tisseur'), m('fils', 'Paul Roux'), m('chef', 'Jean Roux', 'maçon'), m('femme', 'Anne Roux'), m('fils', 'Louis Roux'), m('chef de ménage', 'Zoé Fabre'));
+  assert.deepEqual(liens(r), ['Luc Roux > Paul Roux']); assert.deepEqual(r.groupes, [{ titre: 'Ménage de Jean Roux', personnes: ['Jean Roux, maçon', 'Anne Roux, femme', 'Louis Roux, fils'] }, { titre: 'Ménage de Zoé Fabre', personnes: ['Zoé Fabre'] }]); placer(r);
+  const s = acte('recensement', m('femme', 'Rose Blin'), m('chef', 'Luc Roux'), m('fils', 'Paul Roux')); assert.deepEqual([liens(s), s.groupes], [['Luc Roux > Paul Roux'], [{ titre: 'Ménage commencé plus haut', personnes: ['Rose Blin, femme'] }]]);
+});
 test('rien à montrer : acte non transcrit, page à plusieurs familles, sujet seul ; sans lien, du texte', () => {
   assert.equal(arbreActe({ type: 'naissance', texte: ' ', mentions: EPOUX }), null); assert.equal(acte('registre_page', ...EPOUX), null); assert.equal(acte('deces', m('defunt', 'Louis Roux')), null);
   const r = acte('bapteme', m('enfant', 'Louis Roux'), m('parrain', 'Jean Fabre', 'maçon')); assert.deepEqual([r.personnes, r.groupes], [[], [{ titre: 'Parrain et marraine', personnes: ['Jean Fabre, maçon'] }]]);
