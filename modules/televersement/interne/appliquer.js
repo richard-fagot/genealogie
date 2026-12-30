@@ -1,7 +1,7 @@
 // Écrit ce que Claude a lu. Un acte nouveau et ses personnes s'écrivent ensemble ou pas du tout ; rien n'est jamais validé ici.
 import { join } from 'node:path';
 import { lireDate } from '../../../commun/dates.js';
-import { plat } from '../../../commun/noms.js';
+import { dejaCitees } from '../../../commun/ressemblance.js';
 import { geste } from '../../audit/contrat.js';
 import { charger, controler } from '../../arbre/contrat.js';
 import { actesDeVue, enregistrerRegistre, enregistrerReperes, enregistrerSignature, enregistrerVue, garderRelecture, lireActe, lireReperes, manqueLieu, vuesAvecImage } from '../../memoire/contrat.js';
@@ -9,7 +9,7 @@ import { enregistrer } from '../../lecture/contrat.js';
 import { reponsesDe } from './lecture.js';
 import { mentionDe, pleins, role } from './roles.js';
 import { omissions } from '../../entourage/contrat.js';
-import { ELEMENTS, completer, donnerAvis, dossier, ecrireFicheIndividu, genre, nomComplet, noterRecherche, trouverId } from '../../validation/contrat.js';
+import { ELEMENTS, completer, donnerAvis, dossier, ecrireFicheIndividu, genre, nomComplet, noterRecherche, ressemblants, trouverId } from '../../validation/contrat.js';
 import { alleger, exiger, noter, vueConnue } from './depots.js';
 import { connaitre } from './dossier.js';
 import { epouxDe, estMariage, partager, racinesAilleurs } from './partage.js';
@@ -44,25 +44,37 @@ async function poserVues(a, d, { provenance: p = {} }) {
   return { vues: l, registre: registre ?? connues.find((v) => l.some((y) => y.id === v.id))?.registre_id ?? null };
 }
 
-/** Crée l'acte, ou complète celui qui existe sans toucher à sa transcription. @returns {{id:number, mentions:Map<number,number>, nouveau:boolean, exploite:boolean}} */
+/** Les numéros que Claude n'a pas donnés, retrouvés dans l'acte : d'abord au même rôle, puis s'il n'y a qu'une possibilité, pour elle seule. @returns {{n:number, texte:string}[]} doutes : à ne pas ajouter */
+function reconnaitre(personnes, mentions) {
+  const libres = () => { const pris = new Set(personnes.map((p) => p.mention)); return mentions.filter((m) => !pris.has(m.id)); }, sans = () => personnes.filter((p) => !p.mention), possibles = (p) => dejaCitees({ ...p, role: role(p.role) }, libres());
+  for (const p of sans()) { const l = possibles(p).filter((m) => role(m.role ?? '') === role(p.role)); if (l.length === 1) p.mention = l[0].id; }
+  const l = sans().map((p) => ({ p, qui: possibles(p) })).filter((x) => x.qui.length), seul = (x) => x.qui.length === 1 && !l.some((y) => y !== x && y.qui.includes(x.qui[0]));
+  for (const x of l.filter(seul)) x.p.mention = x.qui[0].id;
+  return l.filter((x) => !x.p.mention).map(({ p, qui }) => ({ n: p.n, texte: `${[p.prenoms, p.nom].filter(Boolean).join(' ') || p.role} ressemble à une personne déjà citée (${qui.map((m) => `M${m.id}`).join(', ')}) : pas ajoutée, à trancher.` }));
+}
+
+/** Crée l'acte, ou complète celui qui existe sans toucher à sa transcription. @returns {{id:number, mentions:Map<number,number>, nouveau:boolean, exploite:boolean, doutes?:string[]}} */
 function poserActe(a, d, r, vues) {
   const zones = Object.fromEntries(r.acte.zones.map((z) => [vues[z.page - 1].id, z.zone])), ids = Object.keys(zones).map(Number), { zones: _, ...lu } = r.acte, champs = pleins({ ...lu, ...(lu.traduction && { traduit_par: 'Claude' }) });
   if (champs.langue === 'français') { delete champs.langue; delete champs.traduction; delete champs.traduit_par; }
-  const ecrire = (o) => { const n = r.personnes.filter((p) => !p.mention), x = enregistrer(a, { ...o, vues: ids, zones, mentions: n.map(mentionDe) }); return new Map(n.map((p, i) => [p.n, x.mentions[i]])); };
   let id = d.acte_vise ?? r.acte_connu ?? null; if (id && !lireActe(a, id)) throw new Error(`Claude cite un acte inconnu : A${id}`);
   if (!id) {
     const manque = ids.some((v) => { const x = vues.find((y) => y.id === v); return manqueLieu({ ...x.lieu, zone: [0, 0, 1, 1] }).length; });
     const seul = r.personnes.map((p) => ({ ...p, mention: undefined }));
     try { const x = enregistrer(a, { ...champs, ...reponsesDe(r), vues: ids, zones, mentions: seul.map(mentionDe), ...(manque && { sans_localisation: d.provenance ? `Provenance donnée par l’utilisateur : ${d.provenance}` : `Déposé par l’utilisateur, ${vues[0].lieu?.cote ? 'numéro de vue inconnu' : 'provenance non précisée'}` }) }, { famille: true, tolerer: true }); return { manques: x.manques, id: x.id, mentions: new Map(seul.map((p, i) => [p.n, x.mentions[i]])), nouveau: true, exploite: false }; }
-    catch (e) { id = +(e.message.match(/^Acte déjà relevé : A(\d+)/)?.[1] ?? 0); if (!id) throw e; r.personnes = r.personnes.map((p) => ({ ...p, mention: lireActe(a, id).mentions.find((m) => plat(m.nom) === plat(p.nom) && plat(m.prenoms) === plat(p.prenoms))?.id })); }
+    catch (e) { id = +(e.message.match(/^Acte déjà relevé : A(\d+)/)?.[1] ?? 0); if (!id) throw e; r.personnes = seul; }
   }
   const { x, exploite } = connaitre(a, id), siennes = new Set(x.mentions.map((m) => m.id)); for (const p of r.personnes) if (p.mention && !siennes.has(p.mention)) throw new Error(`La mention ${p.mention} n’est pas de A${id}`);
+  const doutes = reconnaitre(r.personnes, x.mentions);
   // Une transcription existante, surtout celle de l’utilisateur, ne change pas : un écart devient un doute. L'audit garde la seconde version.
   garderRelecture(a, id, champs.texte);
   const vides = Object.fromEntries(Object.entries(champs).filter(([c]) => c !== 'doutes' && c !== 'type' && (x[c] == null || x[c] === ''))); if (x.texte?.trim()) { delete vides.lecture; delete vides.sans_transcription; if (!vides.traduction) delete vides.langue; } else if (champs.lecture) vides.lecture = champs.lecture;
   const o = { id, ...vides, ...(champs.doutes && !x.doutes?.includes(champs.doutes) && { doutes: [x.doutes, champs.doutes].filter(Boolean).join('\n') }) }, connues = new Map(r.personnes.filter((p) => p.mention).map((p) => [p.n, p.mention]));
   if (exploite) { enregistrer(a, { ...o, vues: ids, zones }); return { id, mentions: connues, nouveau: false, exploite }; }
-  return { id, mentions: new Map([...connues, ...ecrire(o)]), nouveau: false, exploite };
+  // Les personnes déjà citées portent leur numéro : la porte sait alors que les autres sont bien nouvelles.
+  const neuves = r.personnes.filter((p) => !p.mention && !doutes.some((y) => y.n === p.n)), y = enregistrer(a, { ...o, vues: ids, zones, mentions: [...connues.values()].map((m) => ({ id: m })).concat(neuves.map(mentionDe)) });
+  for (const { n } of doutes) delete r.personnes.find((p) => p.n === n).qui;
+  return { id, mentions: new Map([...connues, ...neuves.map((p, i) => [p.n, y.mentions[connues.size + i]])]), nouveau: false, exploite, doutes: doutes.map((z) => `A${id}, ${z.texte}`) };
 }
 
 /** Rattache les personnes citées et leurs données, toujours proposées. @returns {{touches:Set<string>, suite:string[], creees:string[]}} */
@@ -81,7 +93,13 @@ function poserPersonnes(a, acte, mentions, r, ailleurs = new Map()) {
   });
   // Une personne sans fiche n'est créée que si l'acte la relie, de proche en proche, à l'arbre. Sinon la mention suffit.
   const paires = [...liens.map((l) => [l.enfant, l.parent]), ...(r.couples ?? []).map((c) => [c.a, c.b])], nouvelle = (n) => par.get(n).qui === 'nouvelle' && !qui.has(n) && (par.get(n).nom || par.get(n).prenoms);
-  for (let encore = true; encore;) { encore = false; for (const [x, y] of paires) for (const [n, m] of [[x, y], [y, x]]) if (nouvelle(n) && qui.has(m)) { const p = par.get(n); qui.set(n, poser({ nom: p.nom, prenoms: p.prenoms, sexe: p.sexe, mentions: citer(p) })); nouveaux.add(n); encore = true; } }
+  // Quelqu'un de l'arbre lui ressemble : pas de seconde fiche, c'est dit.
+  const vues = new Map(), douteuse = (n) => {
+    if (vues.has(n)) return vues.get(n); const p = par.get(n), relies = (de, vers, faire) => liens.filter((l) => l[de] === n && qui.has(l[vers])).map((l) => faire(l, qui.get(l[vers])));
+    const l = ressemblants(a, { nom: p.nom, prenoms: p.prenoms, sexe: p.sexe, faits: (r.faits ?? []).filter((f) => f.de === n), parents: relies('enfant', 'parent', (x, id) => ({ id, role: x.role })), enfants: relies('parent', 'enfant', (x, id) => ({ id, role: x.role, nature: x.nature })), unions: (r.couples ?? []).flatMap((c) => c.a === n ? [c.b] : c.b === n ? [c.a] : []).filter((m) => qui.has(m)).map((m) => ({ conjoint: qui.get(m) })) }).filter((y) => ![...qui.values()].includes(y.id));
+    if (l.length) suite.push(`A${acte}, ${ecrit(n)} ressemble à ${l.map((y) => y.texte).join(' ; ')} : pas de nouvelle fiche, à rattacher ou à distinguer.`); vues.set(n, l.length > 0); return l.length > 0;
+  };
+  for (let encore = true; encore;) { encore = false; for (const [x, y] of paires) for (const [n, m] of [[x, y], [y, x]]) if (nouvelle(n) && qui.has(m) && !douteuse(n)) { const p = par.get(n); qui.set(n, poser({ nom: p.nom, prenoms: p.prenoms, sexe: p.sexe, mentions: citer(p) })); nouveaux.add(n); encore = true; } }
 
   for (const { de, ...f } of r.faits ?? []) if (qui.has(de)) poser({ id: qui.get(de), faits: [{ ...pleins(f), confiance: sur(de), sources }] });
   for (const { enfant, parent, role: sens, nature } of liens) {
@@ -109,7 +127,7 @@ export async function appliquer(a, n, r, mesure = {}) {
   const avant = new Set(alertes(a).map((x) => x.message)), ailleurs = await racinesAilleurs(a);
   const { acte, mentions, touches, nouveau } = geste(a, () => {
     if (exiger(a, n).etat !== 'attente') throw new Error('Ce dépôt a été retiré ou déjà lu');
-    const x = poserActe(a, d, r, vues), p = poserPersonnes(a, x.id, x.mentions, x.exploite ? { personnes: epouxOublies(a, x.id, r) } : r, ailleurs); suite.push(...p.suite); if (x.manques?.length) suite.push(`A${x.id}, sans réponse après deux renvois : ${x.manques.join(' ; ')}.`);
+    const x = poserActe(a, d, r, vues), p = poserPersonnes(a, x.id, x.mentions, x.exploite ? { personnes: epouxOublies(a, x.id, r) } : r, ailleurs); suite.push(...x.doutes ?? [], ...p.suite); if (x.manques?.length) suite.push(`A${x.id}, sans réponse après deux renvois : ${x.manques.join(' ; ')}.`);
     const neuves = alertes(a).filter((y) => !avant.has(y.message) && y.individus?.some((i) => p.touches.has(i))).map((y) => `À vérifier : ${y.message}.`); suite.push(...neuves);
     // Son avis reste avec l'acte, dans les commentaires : la fiche de la personne n'en dit rien.
     donnerAvis(a, x.id, [r.avis.trim(), p.creees.length && `Ajouté${p.creees.length > 1 ? 's' : ''} comme candidat${p.creees.length > 1 ? 's' : ''} : ${p.creees.join(', ')}.`, x.exploite && 'La transcription de l’acte n’a pas changé.', ...neuves].filter(Boolean).join('\n'));

@@ -173,3 +173,15 @@ test('l\'ascendance de la racine d\'un autre arbre ne s\'écrit jamais ici, par 
   for (const [x, id] of [[a, elle], [b, lui]]) for (const f of [V.completer, V.proposer]) assert.throws(() => f(x, { nom: 'Intrus', prenoms: 'Guy', sexe: 'M', enfants: [{ id, ...pere[0] }] }), /ses parents s’écrivent là-bas/);
   assert.equal(V.chercherIndividus(a, 'Intrus').length, 0); assert.ok(V.completer(a, { nom: 'Bon', prenoms: 'Eve', sexe: 'F', enfants: [{ id: lui, ...pere[0] }] }));
 });
+
+test('acte connu dont Claude oublie les numéros : chacun est reconnu, personne n’est cité deux fois ; un doute est dit', async () => {
+  const connu = (a, mentions) => enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'Transcrit', lecture: 'complete', mentions }).id, epoux = { role: 'epoux', nom: 'Rouxe', prenoms: 'Jean Marie' };
+  const m = monter(), { a, jean } = m, n = connu(a, [epoux, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne' }]); await m.mettre(); await lire(a, faux(() => mariage(m, { acte_connu: n })));
+  assert.deepEqual(lireActe(a, n).mentions.map((y) => [y.role, y.prenoms]), [['epoux', 'Jean Marie'], ['epouse', 'Anne'], ['pere_epoux', 'Paul'], ['temoin', 'Luc']]); assert.equal(V.dossier(a, jean).mentions[0].mention.id, lireActe(a, n).mentions[0].id);
+  const k = monter(), p = connu(k.a, [{ ...epoux, role: 'marié' }, { ...epoux, role: 'garçon' }]); await k.mettre(); await lire(k.a, faux(() => mariage(k, { acte_connu: p })));
+  assert.deepEqual(lireActe(k.a, p).mentions.map((y) => y.role), ['marié', 'garçon', 'epouse', 'pere_epoux', 'temoin']); assert.match(commandes.bilan.faire(k.a), /Jean Roux ressemble à une personne déjà citée \(M1, M2\)/); assert.deepEqual(V.dossier(k.a, k.jean).mentions, []);
+});
+test('une personne « nouvelle » qui ressemble à une fiche n’en reçoit pas une seconde : le doute est dit, l’acte entre', async () => {
+  const m = monter(), { a, jean } = m; V.completer(a, { nom: 'Rouxe', prenoms: 'Paul', sexe: 'M' }); const avant = V.lireIndividus(a, ['valide', 'a_valider', 'en_cours']).individus.length;
+  await m.mettre(); await lire(a, faux(() => mariage(m))); assert.equal(V.lireIndividus(a, ['valide', 'a_valider', 'en_cours']).individus.length, avant); assert.equal(lireActe(a, lister(a, jean)[0].acte).mentions.length, 4); assert.match(commandes.bilan.faire(a), /Paul Roux ressemble à .*Paul Rouxe/);
+});

@@ -10,6 +10,7 @@
 - **Une seule porte.** Dépôt, agents, relecture et conversations font entrer un acte par `./gen lecture enregistrer`. Claude répond à chaque donnée attendue : lue, incertaine, illisible, lacune, absente ou sans objet. Une réponse manquante est refusée, avec la liste.
 - La liste dépend du type, de l'époque (1667, 1792, 1922) et de la langue ; plus longue si l'acte concerne la famille. Une table ou une page de registre n'en a pas.
 - Document déposé : deux renvois à Claude au plus, avec la seule liste des manques. L'acte entre ensuite, et ce qui manque est dit à l'utilisateur.
+- **Personne n'est cité deux fois** : quand Claude complète un acte, une personne déjà citée et renvoyée sans son numéro est refusée, même si son nom, ses prénoms ou son rôle sont écrits autrement. Un vrai homonyme entre si le premier est cité par son numéro. L'utilisateur n'est jamais bloqué.
 - **La base refuse toute écriture directe** d'un acte, d'une personne citée ou d'une donnée lue.
 - La fiche montre « À résoudre » : ce qu'un acte dit et que la fiche n'a pas, avec le passage exact.
 - **Reprendre** : la donnée va sur la fiche, avec l'acte pour source. Dans un acte déjà validé pour cette personne, elle est prouvée du même geste ; sinon elle se juge avec l'acte.

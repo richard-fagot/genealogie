@@ -29,6 +29,16 @@ Souvenir, témoignage, livret de famille : « Je connais cette personne », avec
 - Naissance, baptême, décès, inhumation : un acte validé remplace un simple indice, écarté avec son motif. Deux actes validés qui se contredisent : la personne est signalée, l'utilisateur tranche.
 - Un nom se complète quand un acte de la personne porte le nouveau nom.
 
+## Une seule fiche par personne
+Claude ne peut pas créer une fiche qui ressemble à une autre (décision 038). Le refus montre les fiches proches, avec dates, parents, conjoints et enfants. Il complète la bonne, ou écrit ce qui les distingue. Se ressemblent, sauf sexe différent ou naissances incompatibles :
+- le même nom, à la graphie près, et les prénoms de l'une chez l'autre, dans n'importe quel ordre ;
+- le même nom, un prénom en commun, et un parent, un conjoint ou un enfant en commun ;
+- le père ou la mère d'un enfant qui en a déjà un, quel que soit le nom.
+
+Deux fiches en double malgré tout : choisir la bonne personne sur la page de chaque acte, puis « Rejeter » celle en trop.
+
+**Limite** : un prénom inconnu de la fiche, sans proche en commun, n'est pas reconnu. Un frère qui partage un prénom peut être refusé d'abord : Claude dit la différence.
+
 ## Fratries
 Les frères et sœurs d'un ascendant direct sont dans l'arbre et le GEDCOM. Chacun a sa fiche, ouverte depuis celle de ses parents ou par la recherche d'un nom (décision 023). Ils restent absents de l'éventail, des chiffres et de la carte, sans avancement, et ne sont pas suivis dans les recherches.
 

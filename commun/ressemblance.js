@@ -49,5 +49,13 @@ export function prenomsInclus(x, y) { const p = prenoms(x), q = prenoms(y); retu
 const unNom = memo((x, y) => phonetique(x) === phonetique(y) || (Math.min(x.length, y.length) > 4 && score(x, y) >= NOM));
 export const nomProche = (x, y) => { const p = plat(x).replace(/ /g, ''), q = plat(y).replace(/ /g, ''); return !!p && !!q && unNom(p, q); };
 export const memeNom = (x, y) => nomsDe(x).some((n) => nomsDe(y).some((m) => nomProche(n, m)));
+/**
+ * Parmi les personnes d'un même acte, celles que cette description désigne peut-être déjà, la plus sûre d'abord. Un nom ou un prénom manquant ne laisse que le même rôle pour en juger.
+ * @param {{role?:string, nom?:string, prenoms?:string}} m @template T @param {T[]} liste @returns {T[]}
+ */
+export function dejaCitees(m, liste) {
+  const meme = (y) => plat(y.role) === plat(m.role), dit = (x, y, f) => plat(x) && plat(y) ? f(x, y) : null;
+  return liste.filter((y) => { const l = [dit(m.nom, y.nom, nomProche), dit(m.prenoms, y.prenoms, prenomsInclus)]; return !l.includes(false) && l.includes(true) && (!l.includes(null) || meme(y)); }).sort((x, y) => meme(y) - meme(x));
+}
 /** Même nom et même prénom, à la graphie près. */
 export const semblables = (x, y) => memeNom(x, y) && !!memePrenom(x.prenoms, y.prenoms);

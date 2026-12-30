@@ -81,3 +81,16 @@ test('L8 : hors de la porte, la base refuse toute écriture, d’un autre progra
   assert.throws(() => L.enregistrer(a, { ...ACTE, mentions: [] })); assert.throws(() => a.db.exec(`DELETE FROM ${'actes'}`), refus, 'la porte se referme après un échec');
   assert.throws(() => parLaPorte(a, async () => {}), /en attente/);
 });
+
+const COUPLE = [{ role: 'epoux', nom: 'Nodel', prenoms: 'Jean Louis', sexe: 'M' }, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne', sexe: 'F' }, { role: "pere de l'epoux", nom: 'Nodel', prenoms: 'Jean', sexe: 'M' }];
+test('compléter un acte ne cite jamais deux fois la même personne : refusé à Claude, rien n’est écrit', () => {
+  const a = neuf(), { id, mentions: [jean, anne, pere] } = L.enregistrer(a, { type: 'mariage', date: '3 juin 1866', lieu: 'Gensac', texte: 't', lecture: 'complete', mentions: COUPLE }, { auteur: 'Utilisateur' }), cites = () => lireActe(a, id).mentions.length;
+  const non = (mentions, m) => assert.throws(() => L.enregistrer(a, { id, lieu: 'Ailleurs', mentions }), m);
+  non(COUPLE, (e) => { assert.equal(e.code, 'deja_citee'); assert.match(e.message, new RegExp(`Jean Louis Nodel, epoux : déjà M${jean} .*Anne Vidal, epouse : déjà M${anne} .*Jean Nodel, pere de l'epoux : déjà M${pere} `)); return true; });
+  non([{ role: 'marié', nom: 'Nodell', prenoms: 'Louis' }], new RegExp(`déjà M${jean} `)); non([{ role: 'epouse', prenoms: 'Anne' }], new RegExp(`déjà M${anne} `));
+  assert.equal(cites(), 3); assert.equal(lireActe(a, id).lieu, 'Gensac', 'refusé : rien n’est écrit');
+  L.enregistrer(a, { id, mentions: [{ id: jean, age: '26 ans' }, { id: anne }, { id: pere }] }); assert.equal(cites(), 3); assert.equal(lireActe(a, id).mentions[0].age, '26 ans');
+  L.enregistrer(a, { id, mentions: [{ role: 'temoin', nom: 'Roux', prenoms: 'Paul' }] }); assert.equal(cites(), 4, 'une personne oubliée s’ajoute');
+  L.enregistrer(a, { id, mentions: [{ id: jean }, { id: pere }, { role: 'temoin', nom: 'Nodel', prenoms: 'Jean' }] }); assert.equal(cites(), 5, 'un vrai homonyme, les autres étant cités');
+  L.enregistrer(a, { id, mentions: [COUPLE[1]] }, { auteur: 'Utilisateur' }); assert.equal(cites(), 6, 'l’utilisateur n’est jamais bloqué');
+});

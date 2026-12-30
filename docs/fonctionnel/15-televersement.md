@@ -30,6 +30,7 @@ Glisser-déposer ou « Ouvrir un fichier ». JPEG, PNG, WebP, TIFF, PDF de 10 pa
 - Image déjà gardée, avec l'acte de cette personne : rien n'est relu. Acte déjà en base : l'image le rejoint.
 - Acte dont la cote est déjà notée : l'image la reprend.
 - Une transcription existante n'est jamais changée ; un écart devient un doute.
+- Personne n'est cité ni créé deux fois : une personne déjà dans l'acte est reconnue. Si quelqu'un de l'arbre lui ressemble, elle reste citée dans l'acte, sans fiche, et c'est signalé. Le document entre toujours.
 - Un second père ou une seconde mère n'est jamais écrit : c'est signalé.
 - Page fermée, site fermé : rien n'est perdu. Échec : le fichier est gardé, « Réessayer » ou « Retirer ». Rien n'est relancé sans l'utilisateur.
 - La page ne se redessine jamais pendant qu'il écrit ou prépare un autre dépôt. S'il regarde un autre acte, celui-là reste ouvert.

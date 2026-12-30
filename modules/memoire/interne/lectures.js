@@ -5,8 +5,9 @@ import { inserer, modifier, dossierDepot, transaction } from '../../../commun/ba
 import { geste, retenir } from '../../audit/contrat.js';
 import { plat, phonetique, sansBarre } from '../../../commun/noms.js';
 import { lireDate } from '../../../commun/dates.js';
+import { dejaCitees } from '../../../commun/ressemblance.js';
 import { ranger, assembler, recadrer, reduire, empreinte } from './images.js';
-import { verifierZone, englober, manqueLieu, localiser } from './localisation.js';
+import { verifierZone, englober, manqueLieu, localiser, seRecouvrent } from './localisation.js';
 
 const un = (a, sql, ...p) => a.db.prepare(sql).get(...p);
 const tous = (a, sql, ...p) => a.db.prepare(sql).all(...p);
@@ -62,6 +63,16 @@ export async function enregistrerVue(a, v) {
   return { id, alerte };
 }
 
+/**
+ * Le même acte, déjà lu sur cette vue : même type, même jour, et sa première personne au même titre. Le nom peut être écrit autrement si les deux zones se recouvrent : deux jumeaux ont chacun la leur.
+ * @returns {number|undefined}
+ */
+function dejaReleve(a, { type, date, vues: [vue], mentions: [m] = [] }, { jour_min = null, jour_max = null }, zones) {
+  if (!m) return; const place = zones.get(vue), memes = tous(a, `SELECT a.id,z.zone,m.role,m.nom,m.prenoms FROM actes a JOIN actes_vues v ON v.acte_id=a.id JOIN mentions m ON m.acte_id=a.id LEFT JOIN actes_zones z ON z.acte_id=a.id AND z.vue_id=v.vue_id
+    WHERE v.vue_id=? AND a.type=? AND (a.date IS ? OR (a.jour_min=? AND a.jour_max=?)) ORDER BY a.id`, vue, type, date ?? null, jour_min, jour_max).filter((y) => y.nom && y.prenoms && m.nom && m.prenoms && plat(y.role) === plat(m.role));
+  return memes.find((y) => (plat(y.nom) === plat(m.nom) && plat(y.prenoms) === plat(m.prenoms)) || ((!place || !y.zone || seRecouvrent(place, JSON.parse(y.zone))) && dejaCitees(m, [y]).length))?.id;
+}
+
 /** Crée un acte, ou complète celui dont l'id est donné. Les mentions existantes ne sont jamais supprimées. */
 export function enregistrerActe(a, acte) {
   return geste(a, () => {
@@ -78,10 +89,8 @@ export function enregistrerActe(a, acte) {
     if (id) { exiger(a, 'actes', id, 'Acte'); modifier(a.db, 'actes', id, o); }
     else {
       if (!acte.type) throw new Error('Type d\'acte manquant');
-      const m0 = acte.mentions?.[0];
-      const deja = vues.length && m0 && un(a, `SELECT a.id FROM actes a JOIN actes_vues v ON v.acte_id=a.id JOIN mentions m ON m.acte_id=a.id
-        WHERE v.vue_id=? AND a.type=? AND a.date IS ? AND m.nom_plat=? AND m.prenoms_plat=?`, vues[0], acte.type, acte.date ?? null, plat(m0.nom), plat(m0.prenoms));
-      if (deja) throw new Error(`Acte déjà relevé : A${deja.id}. Donne son id pour le compléter.`);
+      const deja = vues.length && dejaReleve(a, acte, o, new Map(zones));
+      if (deja) throw new Error(`Acte déjà relevé : A${deja}. Donne son id pour le compléter.`);
       // Un acte qu'on ne saurait pas retrouver sur le site est refusé, sauf raison écrite.
       if (!acte.sans_localisation) for (const v of vues) {
         const z = zones.find(([n]) => n === v)?.[1], r = un(a, 'SELECT v.numero,r.site,r.depot,r.cote FROM vues v LEFT JOIN registres r ON r.id=v.registre_id WHERE v.id=?', v), manque = manqueLieu({ ...r, zone: z });

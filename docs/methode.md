@@ -98,6 +98,7 @@ Note aussi la **nature de la source**, distincte du niveau : acte vu, relevé ou
 
 - Un arbre imprimé ou une généalogie ancienne se trompe aussi : même traitement qu'un arbre en ligne. Méfiance pour les ascendances nobles ou très anciennes.
 - **Même nom n'est pas même personne.** Cherche les homonymes de la commune et des voisines, et écris pourquoi tu les écartes.
+- **Un nom différent n'est pas une autre personne.** Orthographe, langue, prénom d'usage qui n'est pas le premier : avant de créer une fiche, cherche par le nom, puis par les parents, le conjoint et les enfants (`./gen validation individus <nom>`, `./gen reperage voir <personne>`). Une fiche ressemblante fait refuser la nouvelle : complète la bonne, ou écris ce qui les distingue.
 - **Contre-épreuve** : quelle trouvaille ferait tomber la conclusion ? Cherche-la.
 - Un âge déclaré varie souvent de plusieurs années. Un âge exact dans un acte de mariage, souvent fondé sur une pièce produite, pèse davantage.
 - Deux sources qui se recopient n'en font qu'une.

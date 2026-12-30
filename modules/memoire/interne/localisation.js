@@ -12,6 +12,8 @@ export function englober(zones) {
   const g = Math.min(...zones.map((z) => z[0])), h = Math.min(...zones.map((z) => z[1])), d = Math.max(...zones.map((z) => z[0] + z[2])), b = Math.max(...zones.map((z) => z[1] + z[3]));
   return [g, h, d - g, b - h].map((n) => Math.round(n * 100) / 100);
 }
+/** Deux zones d'une même vue ont en commun au moins la moitié de la plus petite. */
+export function seRecouvrent([g, h, l, t], [g2, h2, l2, t2]) { const c = (d, x, e, y) => Math.max(0, Math.min(d + x, e + y) - Math.max(d, e)); return c(g, l, g2, l2) * c(h, t, h2, t2) >= Math.min(l * t, l2 * t2) / 2; }
 /** « en bas à gauche » : pour chercher à l'œil. */
 export function direZone([g, h, l, t]) {
   if (l * t >= 7000) return 'page entière';

@@ -3,6 +3,7 @@ import { lireDate } from '../../../commun/dates.js';
 import { jouer } from '../../../commun/regles.js';
 import { parLaPorte } from '../../../commun/porte.js';
 import { plat } from '../../../commun/noms.js';
+import { dejaCitees } from '../../../commun/ressemblance.js';
 import { geste } from '../../audit/contrat.js';
 import { enregistrerActe, lireActe } from '../../memoire/contrat.js';
 import { GRILLE, donneesLues, ecrire, effacer, portees, refus, reunir, verifierDonnee } from './donnees.js';
@@ -54,15 +55,22 @@ export function controlerEntree({ donnees, absentes, ...acte }, o = {}) {
   return [...fautes, ...manques(x, [...reunir(portees(x), liens), ...bonnes.filter((d) => d.vers == null).map((d, i) => ({ ...d, id: i + 1 }))], o)];
 }
 
+/** Acte complété : les personnes envoyées sans numéro qui ressemblent à une personne de l'acte que l'envoi ne cite pas. @returns {string[]} */
+function citeesDeuxFois(x, mentions = []) {
+  const cites = new Set(mentions.map((m) => m.id)), libres = x?.mentions.filter((y) => !cites.has(y.id)) ?? [], dire = (m) => [[m.prenoms, m.nom].filter(Boolean).join(' '), m.role].filter(Boolean).join(', ');
+  return mentions.filter((m) => !m.id).flatMap((m) => { const [y] = dejaCitees(m, libres); return y ? [`${dire(m)} : déjà M${y.id} (${dire(y)})`] : []; });
+}
 /**
  * Seule entrée d'un acte : l'acte, ses personnes et ce qu'il dit d'elles, ensemble ou pas du tout. Avec « id », complète un acte connu.
  * @param {object} acte celui de memoire.enregistrerActe, plus donnees et absentes
  * @param {{famille?:boolean, auteur?:string, tolerer?:boolean}} o famille : l'acte concerne l'arbre, les données habituelles sont demandées aussi ; tolerer : après deux renvois, ce qui manque est rendu et non refusé
+ * Refusé à Claude : une réponse qui manque (acte neuf), une personne déjà citée et renvoyée sans son numéro (acte complété).
  * @returns {{id:number, mentions:number[], manques:string[]}}
  */
 export function enregistrer(a, { donnees, absentes, ...acte }, { famille = false, auteur = 'Claude', tolerer = false } = {}) {
   const souple = tolerer || auteur !== 'Claude';
   if (!acte.id && !souple) { const l = controlerEntree({ donnees, absentes, ...acte }, { famille }); if (l.length) throw Object.assign(new Error(`Lecture incomplète : ${l.join(' ; ')}. Réponds dans « donnees » ou « absentes » (./gen lecture)`), { code: 'incomplet', manques: l }); }
+  if (acte.id && !souple) { const l = citeesDeuxFois(lireActe(a, acte.id), acte.mentions); if (l.length) throw Object.assign(new Error(`Personne déjà citée dans A${acte.id} : ${l.join(' ; ')}. Rien n’est écrit. Donne son « id » pour la compléter ; si c’est quelqu’un d’autre, cite aussi la première par son « id » dans le même envoi`), { code: 'deja_citee' }); }
   return geste(a, () => parLaPorte(a, () => {
     const r = enregistrerActe(a, acte), x = lireActe(a, r.id), { bonnes, fautes } = trier(x, aplatir(donnees, absentes, r.mentions.length ? r.mentions : x.mentions.map((m) => m.id)), auteur);
     if (fautes.length && !souple) throw Object.assign(new Error(fautes.join(' ; ')), { code: 'incomplet', manques: fautes });

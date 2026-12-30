@@ -18,6 +18,7 @@
 - Chercher par nom, prénom, lieu, période ou mot du texte, malgré accents et variantes d'orthographe.
 
 ## Règles
+- Un acte déjà relevé n'entre pas une seconde fois : même vue, même type, même jour et même première personne. Date ou nom écrits autrement compris, si les deux zones se recouvrent ; deux jumeaux restent deux actes.
 - Les réponses à Claude sont courtes et limitées en nombre, avec un renvoi vers le détail.
 - Une lecture est enregistrée tout de suite : une interruption ne perd rien.
 - Un doute de lecture est conservé avec le texte.
