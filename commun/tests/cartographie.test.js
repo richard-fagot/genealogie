@@ -14,7 +14,7 @@ function controler({ texte, routes, fiches, modules, decisions, scripts, existe 
   const r = [], dire = (regle, quoi) => r.push({ regle, quoi }), ecrans = rangees(texte, 'Écrans'), fonctions = rangees(texte, 'Fonctionnalités');
   const adresses = ecrans.map((e) => e[1].match(/#\/([\w-]+)/)?.[1]), connues = fonctions.map((f) => f[0].match(/\d+/)?.[0]), code = ecrans.flatMap((e) => liste(e[3]));
   for (const x of routes) if (!adresses.includes(x)) dire('écran absent', x);
-  for (const x of adresses) if (!routes.includes(x)) dire('écran inconnu', x);
+  for (const x of adresses) if (x && !routes.includes(x)) dire('écran inconnu', x);
   for (const x of fiches) if (!connues.includes(x)) dire('fiche absente', x);
   for (const x of ecrans.flatMap((e) => liste(e[2]))) if (!fiches.includes(x)) dire('fiche inconnue', x);
   for (const x of modules) if (!fonctions.some((f) => liste(f[3]).includes(x))) dire('module absent', x);
@@ -35,7 +35,7 @@ const reel = () => ({
 test('la cartographie suit le dépôt', () => assert.deepEqual(controler(reel()), []));
 test('chaque contrôle réagit à son erreur', () => {
   const change = (a, b) => (x) => { assert.ok(x.texte.includes(a), a); x.texte = x.texte.replace(a, b); };
-  eprouver({ controler, sain: reel, limites: { 'maquette reliée': change('| a-faire.js | –', '| a-faire.js | [À faire](https://claude.ai/x)'), 'maquette remplacée': (x) => { x.texte = x.texte.replace(/\| a-faire\.js \| .* \|/, '| a-faire.js | – |'); } }, erreurs: {
+  eprouver({ controler, sain: reel, limites: { 'maquette pas encore faite': (x) => { x.texte = x.texte.replace(/\| a-faire\.js \| .* \|/, '| a-faire.js | – |'); } }, erreurs: {
     'page ajoutée': { abimer: (x) => x.routes.push('neuve'), attendues: ['écran absent'] },
     'page retirée': { abimer: (x) => { x.routes = x.routes.filter((r) => r !== 'audit'); }, attendues: ['écran inconnu'] },
     'fiche ajoutée': { abimer: (x) => x.fiches.push('99'), attendues: ['fiche absente'] },

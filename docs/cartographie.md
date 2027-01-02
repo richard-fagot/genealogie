@@ -4,21 +4,23 @@ Ne lis pas ce fichier en entier : `grep -i <mot> docs/cartographie.md`. Une lign
 
 ## Écrans
 
-Code : fichiers de `modules/site/interne/web/`, sauf chemin complet. Fiches : numéros du tableau suivant. Maquette : lien Claude Design, données inventées ; « – » = pas encore.
+Code : fichiers de `modules/site/interne/web/`, sauf chemin complet. Fiches : numéros du tableau suivant. Maquette : lien Claude Design, données inventées ; « – » = pas encore. Canevas privé : seul l’utilisateur l’ouvre. Sans écran propre : fiches 03, 07, 08, 20.
 
 | Écran | Adresse | Fiches | Code | Maquette |
 |---|---|---|---|---|
-| Arbre en éventail | `#/arbre` | 02, 04, 14, 16 | app.js, roue.js, avancement.js | – |
-| Mur d’actes | `#/actes` | 04, 21 | app.js, validation.js | – |
-| Carte | `#/carte` | 09 | modules/carte/interne/carte.web.js | – |
-| Époque | `#/frise` | 05 | app.js, modules/frises/interne | – |
-| Chiffres | `#/stats` | 04 | app.js | – |
-| Fiche d’une personne | `#/personne/<id>` | 02, 04, 05, 13, 14, 15, 16, 17, 21, 22, 23 | fiche.js, fiche/, justification.js, televersement.js, indices.js, entourage.js, avancement.js, report.js, avis.js, reperage.js | – |
-| Actes à valider | `#/valider` | 02, 14, 21 | validation.js, avancement.js | – |
-| Vérifier un acte | `#/acte/<n>` | 02, 11, 18, 21, 22 | acte.js, correction.js, visionneuse.js, modules/arbreacte/interne | – |
-| À faire | `#/a-faire` | 12 | a-faire.js | – |
-| Audit | `#/audit` | 19 | audit.js | – |
-| Dossier de recherche | `#/dossier/<id>` | 04 | dossiers.js | – |
+| Arbre en éventail | `#/arbre` | 02, 04, 14, 16 | app.js, roue.js, avancement.js | [Main](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Main), [ArbrePreuves](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-ArbrePreuves), [TelArbre](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-TelArbre) |
+| Mur d’actes | `#/actes` | 01, 04, 21 | app.js, validation.js | [Actes](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Actes) |
+| Carte | `#/carte` | 09 | modules/carte/interne/carte.web.js | [Carte](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Carte) |
+| Époque | `#/frise` | 05 | app.js, modules/frises/interne | [Epoque](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Epoque) |
+| Chiffres | `#/stats` | 04 | app.js | [Chiffres](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Chiffres) |
+| Fiche d’une personne | `#/personne/<id>` | 02, 04, 05, 11, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23 | fiche.js, fiche/, justification.js, televersement.js, indices.js, entourage.js, avancement.js, report.js, avis.js, reperage.js | [Fiche](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Fiche), [FicheDepot](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-FicheDepot), [TelFiche](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-TelFiche) |
+| Actes à valider | `#/valider` | 02, 14, 21 | validation.js, avancement.js | [Valider](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Valider), [ValiderPersonnes](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-ValiderPersonnes), [ValiderAResoudre](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-ValiderAResoudre), [ValiderIntrouvables](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-ValiderIntrouvables), [TelValider](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-TelValider) |
+| Vérifier un acte | `#/acte/<n>` | 01, 02, 11, 18, 19, 21, 22 | acte.js, correction.js, visionneuse.js, modules/arbreacte/interne | [Acte](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Acte), [TelActe](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-TelActe) |
+| À faire | `#/a-faire` | 12 | a-faire.js | [AFaire](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-AFaire) |
+| Audit | `#/audit` | 19 | audit.js | [Audit](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Audit) |
+| Dossier de recherche | `#/dossier/<id>` | 04 | dossiers.js | [Dossier](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Dossier) |
+| Mot de passe du site partagé | hors du site local | 06 | modules/publication/interne/source.web.js | [Connexion](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Connexion) |
+| Consommation de tokens | page à part, `./gen consommation page` | 10 | modules/consommation/interne/page.js | [Consommation](https://claude.ai/artifact/AQgWT4HQ23bYvbSJCEJkdW#artboard-Consommation) |
 
 ## Fonctionnalités
 
