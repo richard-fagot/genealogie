@@ -59,12 +59,12 @@ test('Sosa : plusieurs numéros pour un ancêtre commun, racine au choix', () =>
 });
 test('famille.md : import relançable, maillon inconnu, date illisible', () => {
   const a = neuf(), f = join(a.dossier, 'famille.md');
-  const ecrire = (n4) => writeFileSync(f, `# F\n\n## 1. Moi\n\n- Nom, prénoms : Test, Luc Jean\n- Naissance (date, lieu) : 03/09/1979, Dunkerque\n\n## 2. Mon père\n\n- Nom, prénoms :\n\n## 4. GP\n\n- Nom, prénoms : ${n4}\n- Mariage (date, lieu) :31/08/1943, Douai\n- Décès (date, lieu) : jadis, Lens\n\n## Au-delà\n`);
+  const ecrire = (n4) => writeFileSync(f, `# F\n\n## 1. Moi\n\n- Nom, prénoms : Test, Luc Jean\n- Naissance (date, lieu) : 06/03/1977, Fictikerque\n\n## 2. Mon père\n\n- Nom, prénoms :\n\n## 4. GP\n\n- Nom, prénoms : ${n4}\n- Mariage (date, lieu) :30/08/1941, Fictidouai\n- Décès (date, lieu) : jadis, Lens\n\n## Au-delà\n`);
   ecrire('Test, Victor');
   const r = A.importerFamille(a, f);
   assert.deepEqual([r.declares, r.inconnus, r.illisibles.length], [2, 1, 1]);
   const t1 = A.charger(a); ecrire('Teste, Victor'); A.importerFamille(a, f); const t2 = A.charger(a);
-  assert.equal(t2.individus.length, 3); assert.equal(t2.unions.length, 1); assert.equal(t2.unions[0].faits[0].lieu, 'Douai');
+  assert.equal(t2.individus.length, 3); assert.equal(t2.unions.length, 1); assert.equal(t2.unions[0].faits[0].lieu, 'Fictidouai');
   assert.deepEqual(t2.individus.map((i) => i.id), t1.individus.map((i) => i.id));
   assert.equal(t2.individus.find((i) => i.prenoms === 'Victor').nom, 'Teste');
   assert.deepEqual([...A.sosa(t2, t2.individus.find((i) => i.nom === 'Test').id).values()].flat().map(Number).sort(), [1, 2, 4]);

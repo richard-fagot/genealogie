@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ouvrirArbre } from '../../../commun/base.js';
 import { enregistrerRegistre, enregistrerVue, prochaineVue } from '../contrat.js';
 
-const neuf = (x = {}) => { const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'dic-'))); return { a, r: enregistrerRegistre(a, { site: 'X', commune: 'Gensac', type: 'naissances', debut: 1840, fin: 1849, cote: 'C', ...x }) }; };
+const neuf = (x = {}) => { const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'dic-'))); return { a, r: enregistrerRegistre(a, { site: 'X', commune: 'Valfictif', type: 'naissances', debut: 1840, fin: 1849, cote: 'C', ...x }) }; };
 const jour = (n) => new Date(Date.UTC(1840, 0, 1) + n * 864e5).toISOString().slice(0, 10), voir = (a, r, numero, d, x = {}) => enregistrerVue(a, { registre: r, numero, date_debut: d, ...x });
 
 test('500 vues : la bonne vue est dans l’intervalle final, en onze ouvertures au plus, six si le registre est régulier, même si les actes sont mal répartis', async () => {

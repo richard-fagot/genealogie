@@ -9,7 +9,7 @@ import { plat, phonetique, nomAffiche, nomsDe } from '../noms.js';
 
 const b = (t) => { const d = lireDate(t); return [versISO(d.min), versISO(d.max)]; };
 test('dates exactes et partielles', () => {
-  assert.deepEqual(b('03/09/1979'), ['1979-09-03', '1979-09-03']);
+  assert.deepEqual(b('06/03/1977'), ['1977-03-06', '1977-03-06']);
   assert.deepEqual(b('12 mai 1843'), ['1843-05-12', '1843-05-12']);
   assert.deepEqual(b('février 1844'), ['1844-02-01', '1844-02-29']);
   assert.deepEqual(b('1843'), ['1843-01-01', '1843-12-31']);

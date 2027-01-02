@@ -2,7 +2,8 @@
 // Commande unique : ./gen [--arbre nom] <module> <action> [arguments]
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROJET, ouvrirArbre } from './commun/base.js';
+import { PROJET, listerArbres, ouvrirArbre } from './commun/base.js';
+import { SEANCE, resumer } from './commun/seance.js';
 
 const MAX = 12;
 const args = process.argv.slice(2), options = {}, libres = [];
@@ -16,7 +17,13 @@ const modules = readdirSync(dossierModules).filter((m) => existsSync(join(dossie
 const charger = async (m) => (await import(join(dossierModules, m, 'contrat.js'))).commandes ?? {};
 
 try {
-  // « ./gen demarrer » : le seul raccourci, pour qui ne connaît encore aucun module.
+  // « ./gen seance » : les bilans de début de séance, tous les arbres, en une commande.
+  if (libres[0] === 'seance') {
+    const noms = nomArbre ? [nomArbre] : listerArbres(), blocs = [];
+    for (const n of noms) { const a = ouvrirArbre(n); for (const m of SEANCE) blocs.push({ arbre: n, module: m, lignes: [await (await charger(m)).bilan.faire(a, {}, [])].flat().filter(Boolean).join('\n').split('\n') }); }
+    console.log(resumer(noms, blocs)); process.exit(0);
+  }
+  // « ./gen demarrer » : pour qui ne connaît encore aucun module.
   if (libres[0] === 'demarrer') libres.splice(0, 1, 'demarrage', 'commencer');
   const [module, action, ...reste] = libres;
   if (!modules.includes(module)) { console.log(`Modules : ${modules.join(', ')}. Détail : ./gen <module>. Premier lancement : ./gen demarrer`); process.exit(module ? 1 : 0); }

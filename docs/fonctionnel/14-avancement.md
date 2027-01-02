@@ -6,7 +6,7 @@
 Deux zones de carrés, sous le nom, dans le site local.
 - **Classiques** : naissance, mariage, décès, sur deux lignes, public et religieux. Un second mariage ajoute deux carrés.
 - **Approfondis** : militaire, habitation, notaire, cadastre, justice, un carré par document trouvé. Un type sans document garde un carré vide. Un autre document trouvé ajoute le sien. Pas de carré pour les photos.
-- Un acte précis attendu peut avoir son propre carré (« Mariage civil, Klein Oschersleben »).
+- Un acte précis attendu peut avoir son propre carré (« Mariage civil, Fictistadt »).
 
 | Couleur | Sens |
 |---|---|

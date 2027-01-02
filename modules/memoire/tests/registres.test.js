@@ -50,11 +50,11 @@ test('une vue notée deux fois est complétée ; avec son id, corrigée', async 
 test('migration : liste ce qui manque, sauvegarde, remplit le vide seulement, garde les numéros', async () => {
   const a = neuf(), P = (x) => a.db.prepare('INSERT INTO registres(site,commune,commune_plat,type,cote,debut,fin) VALUES(?,?,?,?,?,?,?)').run(x.site, x.commune, x.commune.toLowerCase(), x.type, x.cote ?? null, 1880, 1880);
   // Une base d'avant : même cote deux fois, une cote manquante, deux communes de même nom.
-  for (const x of [{ ...N }, { ...N, type: 'mariages' }, { site: 'AD59', commune: 'Flers', type: 'deces' }, { site: 'AD80', commune: 'Flers', type: 'deces', cote: '2E' }]) P(x);
+  for (const x of [{ ...N }, { ...N, type: 'mariages' }, { site: 'AD59', commune: 'Fictiflers', type: 'deces' }, { site: 'AD80', commune: 'Fictiflers', type: 'deces', cote: '2E' }]) P(x);
   const r = controlerRegistres(a); assert.deepEqual([r.total, r.sansCote.length, r.memeCote.length, r.lieux.map((x) => x.registres)], [4, 1, 1, [[1, 2], [3], [4]]]);
-  const d = join(a.parent, 's'); await assert.rejects(situerRegistres(a, [{ commune: 'Lille', pays: 'France' }], d), /Aucun registre/); await assert.rejects(situerRegistres(a, [{ commune: 'Flers', departement: 'Nord' }, { site: 'AD80', commune: 'Flers', departement: 'Somme' }], d), /deux fois/); assert.ok(!existsSync(d));
+  const d = join(a.parent, 's'); await assert.rejects(situerRegistres(a, [{ commune: 'Lille', pays: 'France' }], d), /Aucun registre/); await assert.rejects(situerRegistres(a, [{ commune: 'Fictiflers', departement: 'Nord' }, { site: 'AD80', commune: 'Fictiflers', departement: 'Somme' }], d), /deux fois/); assert.ok(!existsSync(d));
   M.enregistrerRegistre(a, { id: 4, departement: 'Somme' });
-  const fait = await situerRegistres(a, [{ site: 'Paris', commune: 'Paris 9e', pays: 'France', region: 'Île-de-France', departement: 'Paris' }, { site: 'AD80', commune: 'Flers', pays: 'France', region: null, departement: 'Faux' }], d);
+  const fait = await situerRegistres(a, [{ site: 'Paris', commune: 'Paris 9e', pays: 'France', region: 'Île-de-France', departement: 'Paris' }, { site: 'AD80', commune: 'Fictiflers', pays: 'France', region: null, departement: 'Faux' }], d);
   assert.ok(existsSync(fait.archive)); assert.equal(fait.completes, 3); assert.deepEqual([1, 2, 4].map((n) => lire(a, n).departement), ['Paris', 'Paris', 'Somme']); assert.equal(lire(a, 4).region, null);
   assert.equal(M.compter(a).registres, 4); assert.equal((await situerRegistres(a, [{ site: 'Paris', commune: 'Paris 9e', pays: 'Autre' }], d)).archive, null);
 });

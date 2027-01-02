@@ -18,7 +18,7 @@ const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'lec-')));
 const TEXTE = 'Le trois mai mil neuf cent cinquante est née,\navenue Hoche, Zoé, de Jean Roux et de Marie Tavel. Dressé le quatre mai mil neuf cent cinquante.';
-const naissance = (a, plus = {}) => lireActe(a, enregistrerActe(a, { type: 'naissance', date: '4 mai 1950', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Zoé' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean', metier: 'maçon' }, { role: 'mere', nom: 'Tavel', prenoms: 'Marie' }], ...plus }).id);
+const naissance = (a, plus = {}) => lireActe(a, enregistrerActe(a, { type: 'naissance', date: '4 mai 1950', lieu: 'Valfictif', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Zoé' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean', metier: 'maçon' }, { role: 'mere', nom: 'Tavel', prenoms: 'Marie' }], ...plus }).id);
 
 test('grille : selon le type et l’époque ; ni table, ni type inconnu', () => {
   const acte = (type, date, ...roles) => L.attendues({ type, date, mentions: roles.map((role, i) => ({ id: i + 1, role })) }).map((x) => `${x.mention} ${x.natures.join('|')} ${x.niveau}`);
@@ -50,7 +50,7 @@ test('une réponse exige son passage ou son motif ; la suivante la remplace, l�
   L.retirerDonnee(a, ecrites()[0].id); assert.equal(L.controlerLecture(a, x).length, 1); assert.throws(() => L.retirerDonnee(a, 99), /n’existe plus/);
   assert.deepEqual(L.donneesLues(a, x).map((y) => y.nature).sort(), ['MERE', 'METIER', 'PERE'], 'ce que portent les mentions, sans copie');
 });
-const ACTE = { type: 'naissance', date: '4 mai 1950', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean' }, { role: 'mere', nom: 'Tavel', prenoms: 'Marie' }] };
+const ACTE = { type: 'naissance', date: '4 mai 1950', lieu: 'Valfictif', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean' }, { role: 'mere', nom: 'Tavel', prenoms: 'Marie' }] };
 const NEE = { de: 0, nature: 'NAISSANCE', date: '3 mai 1950' }, PARENTS = { 1: ['NAISSANCE'], 2: ['NAISSANCE'] }, muets = [1, 2].map((de) => ({ de, nature: 'NAISSANCE', statut: 'absente', motif: 'Seule la naissance de l’enfant est dite' }));
 const nombre = (a) => a.db.prepare(`SELECT count(*) n FROM ${'actes'}`).get().n;
 test('la porte : une réponse manquante est refusée à Claude, et rien n’entre ; complète, l’acte entre avec ses données', () => {
@@ -63,12 +63,12 @@ test('la porte : une réponse manquante est refusée à Claude, et rien n’entr
 });
 test('la porte ne bloque jamais l’utilisateur, ni un dépôt après deux renvois : ce qui manque est dit', () => {
   for (const o of [{ auteur: 'Utilisateur' }, { tolerer: true }]) { const a = neuf(), r = L.enregistrer(a, ACTE, o); assert.equal(nombre(a), 1); assert.ok(r.manques.includes('Zoé Roux : naissance')); }
-  const a = neuf(), r = L.enregistrer(a, { type: 'registre_page', date: '1850', lieu: 'Gensac', texte: 'Roux Zoé, 12', lecture: 'complete', mentions: [{ role: 'table', nom: 'Roux', prenoms: 'Zoé' }] }); assert.deepEqual(r.manques, [], 'une table ne demande rien');
+  const a = neuf(), r = L.enregistrer(a, { type: 'registre_page', date: '1850', lieu: 'Valfictif', texte: 'Roux Zoé, 12', lecture: 'complete', mentions: [{ role: 'table', nom: 'Roux', prenoms: 'Zoé' }] }); assert.deepEqual(r.manques, [], 'une table ne demande rien');
 });
 test('grille complète : selon l’époque, la famille et la langue', () => {
-  const n = (type, date, plus, o) => L.controlerEntree({ type, date, lieu: 'Gensac', texte: 't', lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Zoé' }], ...plus }, o).length;
+  const n = (type, date, plus, o) => L.controlerEntree({ type, date, lieu: 'Valfictif', texte: 't', lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Zoé' }], ...plus }, o).length;
   assert.deepEqual([n('bapteme', '1650'), n('bapteme', '1650', {}, { famille: true }), n('bapteme', '1700'), n('naissance', '1850'), n('bapteme', '1700', { langue: 'latin' })], [1, 6, 6, 4, 3]);
-  const epoux = (date) => L.controlerEntree({ type: 'mariage', date, lieu: 'Gensac', texte: 't', lecture: 'complete', mentions: [{ role: 'epoux', prenoms: 'Luc' }, { role: 'epouse', prenoms: 'Eve' }] }); assert.ok(epoux('1850').includes('Luc : âge ou naissance')); assert.ok(epoux('1930').includes('Luc : naissance'));
+  const epoux = (date) => L.controlerEntree({ type: 'mariage', date, lieu: 'Valfictif', texte: 't', lecture: 'complete', mentions: [{ role: 'epoux', prenoms: 'Luc' }, { role: 'epouse', prenoms: 'Eve' }] }); assert.ok(epoux('1850').includes('Luc : âge ou naissance')); assert.ok(epoux('1930').includes('Luc : naissance'));
 });
 test('un lien écrit entre deux personnes remplace celui que les rôles laissaient croire', () => {
   const a = neuf(), x = naissance(a, { mentions: [{ role: 'enfant', prenoms: 'Zoé' }, { role: 'pere', prenoms: 'Jean' }, { role: 'mere', prenoms: 'Marie' }, { role: 'témoin', prenoms: 'Paul' }] }), [e, , , paul] = x.mentions, pere = () => L.donneesLues(a, x).filter((d) => d.mention === e.id && d.nature === 'PERE').map((d) => d.parent);
@@ -84,11 +84,11 @@ test('L8 : hors de la porte, la base refuse toute écriture, d’un autre progra
 
 const COUPLE = [{ role: 'epoux', nom: 'Nodel', prenoms: 'Jean Louis', sexe: 'M' }, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne', sexe: 'F' }, { role: "pere de l'epoux", nom: 'Nodel', prenoms: 'Jean', sexe: 'M' }];
 test('compléter un acte ne cite jamais deux fois la même personne : refusé à Claude, rien n’est écrit', () => {
-  const a = neuf(), { id, mentions: [jean, anne, pere] } = L.enregistrer(a, { type: 'mariage', date: '3 juin 1866', lieu: 'Gensac', texte: 't', lecture: 'complete', mentions: COUPLE }, { auteur: 'Utilisateur' }), cites = () => lireActe(a, id).mentions.length;
+  const a = neuf(), { id, mentions: [jean, anne, pere] } = L.enregistrer(a, { type: 'mariage', date: '3 juin 1866', lieu: 'Valfictif', texte: 't', lecture: 'complete', mentions: COUPLE }, { auteur: 'Utilisateur' }), cites = () => lireActe(a, id).mentions.length;
   const non = (mentions, m) => assert.throws(() => L.enregistrer(a, { id, lieu: 'Ailleurs', mentions }), m);
   non(COUPLE, (e) => { assert.equal(e.code, 'deja_citee'); assert.match(e.message, new RegExp(`Jean Louis Nodel, epoux : déjà M${jean} .*Anne Vidal, epouse : déjà M${anne} .*Jean Nodel, pere de l'epoux : déjà M${pere} `)); return true; });
   non([{ role: 'marié', nom: 'Nodell', prenoms: 'Louis' }], new RegExp(`déjà M${jean} `)); non([{ role: 'epouse', prenoms: 'Anne' }], new RegExp(`déjà M${anne} `));
-  assert.equal(cites(), 3); assert.equal(lireActe(a, id).lieu, 'Gensac', 'refusé : rien n’est écrit');
+  assert.equal(cites(), 3); assert.equal(lireActe(a, id).lieu, 'Valfictif', 'refusé : rien n’est écrit');
   L.enregistrer(a, { id, mentions: [{ id: jean, age: '26 ans' }, { id: anne }, { id: pere }] }); assert.equal(cites(), 3); assert.equal(lireActe(a, id).mentions[0].age, '26 ans');
   L.enregistrer(a, { id, mentions: [{ role: 'temoin', nom: 'Roux', prenoms: 'Paul' }] }); assert.equal(cites(), 4, 'une personne oubliée s’ajoute');
   L.enregistrer(a, { id, mentions: [{ id: jean }, { id: pere }, { role: 'temoin', nom: 'Nodel', prenoms: 'Jean' }] }); assert.equal(cites(), 5, 'un vrai homonyme, les autres étant cités');

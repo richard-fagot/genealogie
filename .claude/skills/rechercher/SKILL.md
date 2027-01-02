@@ -10,7 +10,7 @@ Exécute la demande `arbres/<arbre>/recherche/demandes/$ARGUMENTS*.md`. Sans arg
 **Plusieurs demandes** : répartis-les par site. Un agent `chercheur` par site, trois au plus ; deux demandes sur un même site se suivent. Lance d'abord `./gen collecte ecrire --veille` en arrière-plan, arrête-le à la fin, lis `./gen collecte etat`, puis reprends toi-même à l'étape 7.
 
 1. Lis la demande et son arbre, celui du dossier où elle se trouve (autre que l'arbre par défaut : `--arbre <nom>` à **chaque** commande). S'il manque une personne, un lieu ou une période exploitable, pose tes questions en une seule fois et arrête-toi.
-2. Lis `docs/methode.md`.
+2. Lis `docs/regles-arbre.md` et `docs/methode.md`.
 3. Interroge les données locales, dans tous les arbres : personnes, actes, vues déjà datées, recherches passées, indices de l'utilisateur (`./gen indices bilan`), entourage (`./gen entourage pistes <personne>`), arbitrages (`./gen validation doutes <personne>` : une date écartée peut se répéter dans un autre acte sans que ce soit un homonyme ; un choix en doute appelle un acte qui tranche). Si la réponse y est, passe à l'étape 7.
 4. Annonce ton plan en 5 lignes maximum : registres visés, ordre, nombre de vues estimé. Continue sans attendre, sauf si l'estimation dépasse la limite de la demande.
 5. Pour chaque site visé, lis sa seule ligne dans `docs/sites.md`, puis navigue dans Chrome :

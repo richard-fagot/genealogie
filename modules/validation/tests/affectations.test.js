@@ -15,7 +15,7 @@ const TOUS = ['valide', 'a_valider', 'en_cours'];
 const TEXTE = 'Le 19 janvier 1850 est né Paul, fils de Jean Roux, âgé de trente ans, laboureur, et de Marie Tavel son épouse. Témoin : Luc Noir.';
 /** Paul, ses parents, et un témoin sans fiche. La fiche du père en dit plus que l'acte. */
 function famille() {
-  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'aff-'))), x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Paul', nom: 'Roux' }, { role: 'pere', prenoms: 'Jean', nom: 'Roux', age: '30 ans' }, { role: 'mere', prenoms: 'Marie Josianne', nom: 'Tavel' }, { role: 'temoin', prenoms: 'Luc', nom: 'Noir' }] });
+  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'aff-'))), x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Valfictif', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', prenoms: 'Paul', nom: 'Roux' }, { role: 'pere', prenoms: 'Jean', nom: 'Roux', age: '30 ans' }, { role: 'mere', prenoms: 'Marie Josianne', nom: 'Tavel' }, { role: 'temoin', prenoms: 'Luc', nom: 'Noir' }] });
   const sur = { confiance: 'prouve', sources: [x.id] }, base = { nom: 'Roux', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.' }, cite = (n) => [{ id: x.mentions[n], confiance: 'prouve' }];
   const paul = V.proposer(a, { ...base, prenoms: 'Paul', faits: [{ type: 'NAISSANCE', date: '19 janvier 1850', ...sur }], mentions: cite(0) }).id;
   const pere = { ...base, prenoms: 'Jean Baptiste', faits: [{ type: 'NAISSANCE', date: 'vers 1820', ...sur }], enfants: [{ id: paul, ...sur }], mentions: cite(1) }, jean = V.proposer(a, pere).id;

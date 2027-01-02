@@ -5,7 +5,7 @@ description: Cherche dans les registres d'un seul site d'archives, transcrit et 
 
 Tu cherches sur **un seul site**, donné avec la question, l'arbre, les personnes et la limite de pages. Arbre autre que celui par défaut : ajoute `--arbre <nom>` juste après `./gen` dans **chaque** commande. Tout est en français.
 
-1. Lis `docs/methode.md`, la ligne du site dans `docs/sites.md` et ce que la base sait déjà, dans tous les arbres (dossiers d'`arbres/`, `--arbre <nom>`) : `GEN_LECTURE=1 ./gen memoire chercher …`, `GEN_LECTURE=1 ./gen validation recherches <personne>`.
+1. Lis `docs/regles-arbre.md`, `docs/methode.md`, la ligne du site dans `docs/sites.md` et ce que la base sait déjà, dans tous les arbres (dossiers d'`arbres/`, `--arbre <nom>`) : `GEN_LECTURE=1 ./gen memoire chercher …`, `GEN_LECTURE=1 ./gen validation recherches <personne>`.
 2. `./gen collecte prendre <site> --agent <ton nom> --limite <pages accordées>`. Refusé : arrête-toi et dis pourquoi.
    Registre rangé par date : `GEN_LECTURE=1 ./gen memoire prochaine-vue <registre> <date> --a <dernière vue> --bornes "<vue>=<date lue>;…"` avant chaque ouverture. Jamais page à page, sauf l'intervalle final. Registre pas encore dans la base : même calcul de tête, par proportion.
 3. Ouvre **ton** onglet Chrome (`tabs_create_mcp`). Ne touche à aucun autre : la liste montre aussi ceux des autres agents. Aux Archives du Nord, la visionneuse en ouvre un second.

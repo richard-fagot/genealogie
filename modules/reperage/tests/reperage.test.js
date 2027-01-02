@@ -22,7 +22,7 @@ function monter() {
   const zoe = V.declarer(a, { origine: 'famille:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' }), jean = P('Jean', 'Roux', 'M', { ...ne('4 mai 1840'), enfants: [lien(zoe, 'pere')] }), luc = P('Luc', 'Roux', 'M', { enfants: [lien(jean, 'pere')] }), rose = P('Rose', 'Tavel', 'F', { enfants: [lien(jean, 'mere')] });
   return { a, zoe, jean, luc, rose, P };
 }
-const acte = (a, type, date, mentions, plus = {}) => enregistrerActe(a, { type, date, lieu: 'Gensac', texte: 'Texte.', lecture: 'complete', mentions, ...plus });
+const acte = (a, type, date, mentions, plus = {}) => enregistrerActe(a, { type, date, lieu: 'Valfictif', texte: 'Texte.', lecture: 'complete', mentions, ...plus });
 const noces = (a, { date = '3 juin 1866', age, pere = 'Luc', prenoms = 'Jean' } = {}) => acte(a, 'mariage', date, [{ role: 'epoux', nom: 'Roux', prenoms, sexe: 'M', age }, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne', sexe: 'F' }, { role: "pere de l'epoux", nom: 'Roux', prenoms: pere, sexe: 'M' }]);
 const de = (a, id) => rapprochements(a, id).propositions.map((r) => [r.acte, r.role, r.force]);
 
@@ -75,7 +75,7 @@ test('la mesure cache ce que l’acte a apporté : le lien qu’il est seul à d
   const { a, jean, zoe } = monter(), x = noces(a); V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] }); assert.equal(mesurer(a).forte, 1);
   const anne = V.completer(a, { nom: 'Vidal', prenoms: 'Anne', sexe: 'F', mentions: [{ id: x.mentions[1], confiance: 'prouve' }] }); V.completer(a, { id: jean, unions: [{ conjoint: anne, confiance: 'prouve', sources: [x.id] }] }); const r = mesurer(a); assert.deepEqual([r.connus, r.forte, r.faible], [2, 1, 1]); assert.ok(zoe);
 });
-const chercher = (a, id, type, issue, nom = 'Roux', prenoms = 'Jean') => V.noterRecherche(a, { individus: [id], nom, prenoms, type, lieu: 'Gensac', ou: 'archives', issue, resultat: 'Rien.', pour: [{ individu: id, element: type }] });
+const chercher = (a, id, type, issue, nom = 'Roux', prenoms = 'Jean') => V.noterRecherche(a, { individus: [id], nom, prenoms, type, lieu: 'Valfictif', ou: 'archives', issue, resultat: 'Rien.', pour: [{ individu: id, element: type }] });
 test('une source perdue devient une piste : les autres actes qui le disent, sauf ceux qu’on a ou qu’on a déjà cherchés', () => {
   const { a, jean } = monter(); assert.deepEqual(reste(a, jean), []); chercher(a, jean, 'naissance', 'lacune'); const lire = () => reste(a, jean).find((x) => x.quoi === 'naissance'), noms = () => lire().tenter.map((t) => t.element);
   assert.equal(lire().echecs[0].issue, 'source perdue ou pas en ligne'); assert.deepEqual(noms(), ['bapteme', 'mariage', 'militaire', 'deces', 'habitation']);

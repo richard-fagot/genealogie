@@ -13,9 +13,9 @@ import * as V from '../contrat.js';
 const enregistrerActe = sansPorte(poserBrut);
 
 function victor() {
-  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'arb-'))), acte = (type, date, prenoms) => enregistrerActe(a, { type, date, lieu: 'Gensac', texte: `${prenoms} Roux`, lecture: 'complete', mentions: [{ role: 'enfant', prenoms, nom: 'Roux' }] });
+  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'arb-'))), acte = (type, date, prenoms) => enregistrerActe(a, { type, date, lieu: 'Valfictif', texte: `${prenoms} Roux`, lecture: 'complete', mentions: [{ role: 'enfant', prenoms, nom: 'Roux' }] });
   const m = acte('mariage', '4 mai 1868', 'Victor'), n = acte('naissance', '3 mars 1845', 'Victor Louis'), s = (x) => ({ confiance: 'prouve', sources: [x.id] });
-  const d = { nom: 'Roux', prenoms: 'Victor', sexe: 'M', avis: 'Sûr.', preuves: 'Actes.', faits: [{ type: 'NAISSANCE', date: 'vers 1838', ...s(m) }, { type: 'NAISSANCE', date: '3 mars 1845', lieu: 'Gensac', ...s(n) }, { type: 'METIER', valeur: 'laboureur', ...s(m) }], mentions: [m, n].map((x) => ({ id: x.mentions[0], confiance: 'prouve' })) };
+  const d = { nom: 'Roux', prenoms: 'Victor', sexe: 'M', avis: 'Sûr.', preuves: 'Actes.', faits: [{ type: 'NAISSANCE', date: 'vers 1838', ...s(m) }, { type: 'NAISSANCE', date: '3 mars 1845', lieu: 'Valfictif', ...s(n) }, { type: 'METIER', valeur: 'laboureur', ...s(m) }], mentions: [m, n].map((x) => ({ id: x.mentions[0], confiance: 'prouve' })) };
   const id = V.proposer(a, d).id; return { a, id, d, m: m.id, n: n.id };
 }
 const lui = ({ a, id }) => V.lireIndividus(a, ['valide', 'a_valider', 'en_cours']).individus.find((i) => i.id === id), nes = (f) => lui(f).faits.filter((x) => x.type === 'NAISSANCE').map((x) => x.date);
@@ -28,13 +28,13 @@ test('sans choix, la règle retient l’acte de l’événement, le dit, et l’
 });
 test('L’utilisateur passe avant Claude, qui passe avant la règle ; annuler rend l’état d’avant', () => {
   const f = victor(); geste(f, 'naissance', { geste: 'choisir', valeur: 'vers 1838||', texte: 'Âge dit deux fois.' }, 'Claude'); assert.equal(nes(f)[0], 'vers 1838'); assert.equal(dit(f, 'naissance').par, 'Claude');
-  geste(f, 'naissance', { geste: 'choisir', valeur: '3 mars 1845|Gensac|' }); assert.equal(nes(f)[0], '3 mars 1845'); assert.equal(dit(f, 'naissance').par, 'Utilisateur'); assert.equal(V.commandes['a-justifier'].faire(f.a), 'Rien à justifier.');
+  geste(f, 'naissance', { geste: 'choisir', valeur: '3 mars 1845|Valfictif|' }); assert.equal(nes(f)[0], '3 mars 1845'); assert.equal(dit(f, 'naissance').par, 'Utilisateur'); assert.equal(V.commandes['a-justifier'].faire(f.a), 'Rien à justifier.');
   geste(f, 'naissance', { geste: 'annuler', nature: 'choix' }); assert.equal(nes(f)[0], 'vers 1838');
   assert.throws(() => geste(f, 'naissance', { geste: 'choisir', valeur: '1900||' }), /plus dans les actes/);
 });
 test('une valeur saisie demande une phrase, reste « à prouver » et ne touche pas aux actes', () => {
   const f = victor(); assert.throws(() => geste(f, 'naissance', { geste: 'saisir', date: '1846' }), /d’où tu tiens/); assert.throws(() => geste(f, 'naissance', { geste: 'saisir', date: 'jadis', texte: 'x' }), /Date illisible/);
-  geste(f, 'naissance', { geste: 'saisir', date: '1846', lieu: 'Rodez', texte: 'Livret de famille.' }); const [n] = lui(f).faits.filter((x) => x.type === 'NAISSANCE');
+  geste(f, 'naissance', { geste: 'saisir', date: '1846', lieu: 'Fictirodez', texte: 'Livret de famille.' }); const [n] = lui(f).faits.filter((x) => x.type === 'NAISSANCE');
   assert.equal(n.date, '1846'); assert.equal(V.etatDonnee(n.sources), 'a_prouver'); assert.deepEqual(nes(f), ['1846', '3 mars 1845', 'vers 1838']);
   assert.throws(() => geste(f, 'deces', { geste: 'saisir', date: '1900', texte: 'x' }, 'Claude'), /réservé/);
   geste(f, 'deces', { geste: 'saisir', date: '1900', texte: 'Mon père le disait.' }); assert.ok(lui(f).faits.some((x) => x.type === 'DECES' && x.date === '1900'));
@@ -72,14 +72,14 @@ test('ce que Claude a écrit pour d’autres dates est caduc, et son choix tombe
 });
 test('deux lieux qui se contredisent se choisissent à part, sans changer la date ; une variante d’écriture ne compte pas', () => {
   const f = victor(), ajouter = (lieu) => V.proposer(f.a, { ...f.d, id: f.id, faits: [...f.d.faits, { type: 'NAISSANCE', date: '3 mars 1845', lieu, confiance: 'possible', sources: ['arbre en ligne'] }] }), ne = () => lui(f).faits.find((x) => x.type === 'NAISSANCE');
-  ajouter('Gensac, Gironde'); assert.equal(dit(f, 'naissance/lieu'), undefined); ajouter('Rodez'); assert.deepEqual(dit(f, 'naissance/lieu').valeurs.map((v) => [v.valeur, v.retenu]), [['Gensac', true], ['Rodez', false]]); assert.deepEqual(dit(f, 'naissance').valeurs.map((v) => v.texte), ['3 mars 1845', 'vers 1838']);
-  geste(f, 'naissance/lieu', { geste: 'choisir', valeur: 'Rodez' }); assert.deepEqual([ne().date, ne().lieu], ['3 mars 1845', 'Rodez']); assert.equal(dit(f, 'naissance').par, undefined); assert.equal(dit(f, 'naissance/lieu').par, 'Utilisateur');
-  geste(f, 'naissance', { geste: 'choisir', valeur: '3 mars 1845|Gensac|' }); assert.equal(ne().lieu, 'Rodez'); geste(f, 'naissance', { geste: 'choisir', valeur: 'vers 1838||' }); assert.deepEqual([ne().date, ne().lieu], ['vers 1838', 'Rodez']);
-  geste(f, 'naissance/lieu', { geste: 'annuler', nature: 'choix' }); assert.equal(ne().lieu, null); geste(f, 'naissance', { geste: 'annuler', nature: 'choix' }); assert.deepEqual([ne().date, ne().lieu], ['3 mars 1845', 'Gensac']);
+  ajouter('Valfictif, Gironde'); assert.equal(dit(f, 'naissance/lieu'), undefined); ajouter('Fictirodez'); assert.deepEqual(dit(f, 'naissance/lieu').valeurs.map((v) => [v.valeur, v.retenu]), [['Valfictif', true], ['Fictirodez', false]]); assert.deepEqual(dit(f, 'naissance').valeurs.map((v) => v.texte), ['3 mars 1845', 'vers 1838']);
+  geste(f, 'naissance/lieu', { geste: 'choisir', valeur: 'Fictirodez' }); assert.deepEqual([ne().date, ne().lieu], ['3 mars 1845', 'Fictirodez']); assert.equal(dit(f, 'naissance').par, undefined); assert.equal(dit(f, 'naissance/lieu').par, 'Utilisateur');
+  geste(f, 'naissance', { geste: 'choisir', valeur: '3 mars 1845|Valfictif|' }); assert.equal(ne().lieu, 'Fictirodez'); geste(f, 'naissance', { geste: 'choisir', valeur: 'vers 1838||' }); assert.deepEqual([ne().date, ne().lieu], ['vers 1838', 'Fictirodez']);
+  geste(f, 'naissance/lieu', { geste: 'annuler', nature: 'choix' }); assert.equal(ne().lieu, null); geste(f, 'naissance', { geste: 'annuler', nature: 'choix' }); assert.deepEqual([ne().date, ne().lieu], ['3 mars 1845', 'Valfictif']);
 });
 test('l’ancienne table se reprend telle quelle, et bloque la lecture tant que ce n’est pas fait', () => {
   const f = victor(); f.a.db.exec('CREATE TABLE arbitrages(sujet TEXT, individu_id TEXT, auteur TEXT, nature TEXT, valeur TEXT, texte TEXT, le TEXT, PRIMARY KEY(sujet, auteur, nature))'); const poser = f.a.db.prepare("INSERT INTO arbitrages VALUES(?,?,?,?,?,?,'2026-12-27 10:00:00')"), s = `${f.id}/naissance`;
-  poser.run(s, f.id, 'Claude', 'justification', '3 mars 1845|Gensac|\nvers 1838||', 'Arrondi.'); poser.run(s, f.id, 'Utilisateur', 'doute', null, 'Un cousin ?'); poser.run(`${f.id}/prenoms`, f.id, 'Utilisateur', 'choix', 'Victor Louis', null);
+  poser.run(s, f.id, 'Claude', 'justification', '3 mars 1845|Valfictif|\nvers 1838||', 'Arrondi.'); poser.run(s, f.id, 'Utilisateur', 'doute', null, 'Un cousin ?'); poser.run(`${f.id}/prenoms`, f.id, 'Utilisateur', 'choix', 'Victor Louis', null);
   assert.throws(() => lui(f), /reprendre-justifications/); assert.match(V.commandes['reprendre-justifications'].faire(f.a, {}), /à reprendre/); assert.match(V.commandes['reprendre-justifications'].faire(f.a, { confirmer: true }), /"phrases":2.*"phrases":2/);
   assert.equal(lui(f).prenoms, 'Victor Louis'); assert.equal(dit(f, 'naissance').doute, 'Un cousin ?'); assert.ok(dit(f, 'naissance').fil.every((x) => x.le === '2026-12-27 10:00:00' && !x.caduque)); assert.equal(V.commandes['reprendre-justifications'].faire(f.a, { confirmer: true }), 'Rien à reprendre.');
 });

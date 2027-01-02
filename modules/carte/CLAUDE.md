@@ -14,7 +14,7 @@ Rôle : dire où chacun a vécu, dans l'ordre, et le dessiner. Fiche : `docs/fon
 - Un fait jugé faux par l'utilisateur n'est pas sur la carte.
 
 ## Pièges
-- `lieux.json` : `[latitude, longitude]`, ou `"non situé : raison"`. Oublis : `./gen site lieux`. « Ferme X, Douai » trouve « Douai ». Homonymes : garder la précision, `Flers (Somme)`.
+- `lieux.json` : `[latitude, longitude]`, ou `"non situé : raison"`. Oublis : `./gen site lieux`. « Ferme X, Fictidouai » trouve « Fictidouai ». Homonymes : garder la précision, `Fictiflers (Somme)`.
 - Leaflet 1.9.4 est copié tel quel, sans la ligne `sourceMappingURL`. Chargé à la première ouverture de la page.
 - Les tuiles OpenStreetMap exigent l'adresse du site appelant (`strict-origin`) et leur mention. Interdit : les précharger ou les copier. Deux règles CSP les autorisent : `site/interne/serveur.js` et `publication/contrat.js`.
 - En `file://`, pas de fond : points et trajets restent, un message le dit.

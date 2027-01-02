@@ -1,10 +1,12 @@
 # Carte des modules
 
-Commande unique : `./gen <module> <action>` (`./gen` seul liste les modules, `./gen <module>` ses actions). Node 26, `npm install` pour `sharp` (images) et `talisman` (distance entre deux noms).
+De l'écran ou de la fonction au fichier : `docs/cartographie.md`. Ici : rôles, dépendances, contrats.
+
+Commande unique : `./gen <module> <action>` (`./gen` seul liste les modules, `./gen <module>` ses actions ; `./gen seance` réunit les bilans de début de séance, `commun/seance.js`). Node 26, `npm install` pour `sharp` (images) et `talisman` (distance entre deux noms).
 
 | Dossier | Rôle | Utilise | État |
 |---|---|---|---|
-| `commun/` | Base SQLite, dates approximatives et républicaines, bornes de vie, noms affichés et cherchés, ressemblance des noms et prénoms (`ressemblance.js`, table `prenoms.json` refaite par `outils/prenoms.mjs`), passages et dates d'un texte, règles de contrôle, Claude séparé, recadrages jetables | | fait |
+| `commun/` | Base SQLite, dates approximatives et républicaines, bornes de vie, noms affichés et cherchés, ressemblance des noms et prénoms (`ressemblance.js`, table `prenoms.json` refaite par `outils/prenoms.mjs`), passages et dates d'un texte, règles de contrôle, Claude séparé, recadrages jetables, résumé de séance | | fait |
 | `modules/memoire/` | Registres, vues, actes, mentions, recherches, images, sauvegarde | commun, audit | lot 1 |
 | `modules/validation/` | Individus et leur statut, fiches, décisions, carnet | commun, memoire, audit | lot 1 |
 | `modules/lecture/` | Ce qu'un acte dit, mention par mention, et ce qu'on attend de lui (grille) ; seule porte d'entrée des actes | commun, memoire, arbreacte, audit | lot 2 |

@@ -6,6 +6,8 @@ argument-hint: "acte recherché (personne, type, date, commune)"
 
 Un acte utile manque et n'est pas consultable en ligne. **Claude prépare, l'utilisateur envoie.**
 
+Lis d'abord `docs/regles-arbre.md`.
+
 1. Vérifie que l'acte n'est ni en base (`./gen memoire chercher`), ni dans `depot/`, ni déjà demandé (`arbres/<arbre>/courriers/`).
 2. Trouve qui le détient : mairie (commune absorbée : mairie actuelle), archives municipales ou départementales. Contact lu sur le site **officiel**, avec l'adresse de la page. Jamais une adresse devinée ni un service payant privé.
 3. Le service a un formulaire : donne son lien et ce qu'il faut y mettre, n'écris pas de mail. Ne remplis ni n'envoie rien.

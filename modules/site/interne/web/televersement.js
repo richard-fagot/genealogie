@@ -64,7 +64,7 @@
         if (lu) return n.replaceChildren(h('div', { class: 'depot-suivi' }, h('p', {}, `Document lu : c’est l’acte A${lu}.`), h('div', { class: 'actions' }, bouton('Afficher l’acte', () => montrer(lu, true), 'principal'))));
         const ouvrir = (t) => bouton(t, () => champ.click(), choisis.length ? null : 'principal');
         if (!choisis.length) return n.replaceChildren(h('p', { class: 'invite' }, 'Glisse ton document ici'), h('p', { class: 'discret' }, 'ou'), ouvrir('Ouvrir un fichier'), h('p', { class: 'petit discret' }, 'JPEG, PNG, TIFF ou PDF. Plusieurs fichiers : les pages d’un même acte, dans l’ordre.'), dit, champ);
-        const source = h('input', { type: 'text', id: `provenance-${k}`, maxlength: 1000, value: note, placeholder: 'Ex. : mairie de Douai ; ou AD59, 3 E 1234, vue 56 ; ou un lien', oninput: () => { note = source.value; } });
+        const source = h('input', { type: 'text', id: `provenance-${k}`, maxlength: 1000, value: note, placeholder: 'Ex. : mairie de Fictidouai ; ou AD59, 3 E 1234, vue 56 ; ou un lien', oninput: () => { note = source.value; } });
         n.replaceChildren(h('form', { onsubmit: (e) => { e.preventDefault(); envoyer(); } },
           h('ol', { class: 'fichiers' }, choisis.map((f, i) => h('li', {}, h('span', {}, f.name, h('span', { class: 'discret' }, ` (${(f.size / 1e6).toLocaleString('fr', { maximumFractionDigits: 1 })} Mo)`)), h('button', { type: 'button', class: 'lien', 'aria-label': `Enlever ${f.name}`, onclick: () => { choisis = choisis.filter((_, j) => j !== i); peindreZone(); n.querySelector('button')?.focus(); } }, 'Enlever')))),
           h('label', { for: source.id }, 'D’où vient-il ? ', h('span', { class: 'discret' }, '(facultatif)')), source,

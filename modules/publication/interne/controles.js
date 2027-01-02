@@ -18,9 +18,9 @@ export function controlerCommit({ racine, noms, ignorer }) {
 }
 /** Les lignes que Git retire (« # … ») ne comptent pas. */
 export const controlerMessage = (texte, { noms, ignorer }) => chercher(texte.split('\n').map((l) => l.startsWith('#') ? '' : l).join('\n'), 'message du commit', { noms, ignorer });
-/** Tout le dépôt, et les commits que personne n'a encore reçus : un nom retiré ensuite resterait dans l'historique. */
-export function controlerEnvoi({ racine, noms, ignorer }) {
-  const commits = git(racine, 'log', '--branches', '--not', '--remotes', '--format=%H%x1f%ae%x1f%ce%x1f%B%x1e').split('\x1e').map((x) => x.trim()).filter(Boolean).map((x) => x.split('\x1f')), suivis = git(racine, 'ls-files', '-z').split('\0').filter((f) => f && existsSync(join(racine, f)));
+/** Tout le dépôt, et les commits que personne n'a encore reçus : un nom retiré ensuite resterait dans l'historique. `tout` : chaque commit, déjà envoyé ou non. */
+export function controlerEnvoi({ racine, noms, ignorer, tout }) {
+  const commits = git(racine, 'log', ...(tout ? ['--all'] : ['--branches', '--not', '--remotes']), '--format=%H%x1f%ae%x1f%ce%x1f%B%x1e').split('\x1e').map((x) => x.trim()).filter(Boolean).map((x) => x.split('\x1f')), suivis = git(racine, 'ls-files', '-z').split('\0').filter((f) => f && existsSync(join(racine, f)));
   return [...interdits(suivis), ...verifierDepot({ racine, fichiers: fichiersDuDepot(racine), noms, ignorer }), ...commits.flatMap(([h, auteur, valideur, message]) => {
     const ou = `commit ${h.slice(0, 7)}`, fichiers = git(racine, 'diff-tree', '--root', '--no-commit-id', '--name-only', '--no-renames', '--diff-filter=d', '-r', '-z', h).split('\0').filter(Boolean);
     return [...interdits(fichiers), ...[...new Set([auteur, valideur])].flatMap((m) => adresse(m, ou, ignorer)), ...chercher(message, ou, { noms, ignorer }), ...verifierDepot({ racine, fichiers, noms, ignorer, lire: (f) => git(racine, 'show', `${h}:${f}`) }).map((x) => ({ ...x, fichier: `${ou}, ${x.fichier}` }))];
@@ -35,7 +35,7 @@ export function testsDe(fichiers, racine) {
 /** @returns {string|null} les échecs, ou null. Les variables que Git donne à ses crochets ne doivent pas atteindre les tests. */
 export function essayer(dossiers, racine) {
   if (!dossiers.length) return null;
-  const env = Object.fromEntries(Object.entries(process.env).filter(([c]) => !/^(GIT_|NODE_TEST_CONTEXT)/.test(c))), r = spawnSync(process.execPath, ['--test', '--test-reporter=dot', ...dossiers], { cwd: racine, env, encoding: 'utf8', maxBuffer: 1e8 });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([c]) => !/^(GIT_|NODE_TEST_CONTEXT)/.test(c))), r = spawnSync(process.execPath, ['--test', '--test-reporter=dot', ...dossiers.map((d) => `${d}/**/*.test.js`)], { cwd: racine, env, encoding: 'utf8', maxBuffer: 1e8 });
   return r.status === 0 ? null : `${r.stdout}${r.stderr}`.split('\n').filter((l) => l.trim() && !/^\.+$/.test(l)).slice(0, 40).join('\n') || 'Les tests ont échoué';
 }
 export const lireMessage = (f) => readFileSync(f, 'utf8');

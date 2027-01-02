@@ -8,7 +8,7 @@ import { sansPorte } from '../../../commun/tests/porte.js';
 import * as M from '../contrat.js';
 
 async function monde() {
-  const parent = mkdtempSync(join(tmpdir(), 'dep-')), a = ouvrirArbre('essai', parent), g = { site: 'X', commune: 'Gensac', type: 'état civil', cote: '1E3' };
+  const parent = mkdtempSync(join(tmpdir(), 'dep-')), a = ouvrirArbre('essai', parent), g = { site: 'X', commune: 'Valfictif', type: 'état civil', cote: '1E3' };
   const r = M.enregistrerRegistre(a, { ...g, debut: 1840, fin: 1840 }), s = M.enregistrerRegistre(a, { ...g, debut: 1841, fin: 1841, distinct_de: [r] }), v = [];
   for (const registre of [r, s]) for (const numero of [6, 7]) v.push((await M.enregistrerVue(a, { registre, numero })).id);
   const acte = (nom, vues) => sansPorte(M.enregistrerActe)(a, { type: 'naissance', date: '3 mai 1841', texte: nom, vues, zones: Object.fromEntries(vues.map((n) => [n, [1, 2, 30, n]])), mentions: [{ role: 'enfant', nom, prenoms: 'Luc' }] }).id;
