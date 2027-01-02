@@ -12,7 +12,7 @@ import * as V from '../contrat.js';
 const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'por-')));
-const acte = (a, type, date, ...mentions) => enregistrerActe(a, { type, date, lieu: 'Gensac', texte: `Le ${date}`, lecture: 'complete', mentions: mentions.map(([role, prenoms, nom]) => ({ role, prenoms, nom })) });
+const acte = (a, type, date, ...mentions) => enregistrerActe(a, { type, date, lieu: 'Valfictif', texte: `Le ${date}`, lecture: 'complete', mentions: mentions.map(([role, prenoms, nom]) => ({ role, prenoms, nom })) });
 const sur = (...sources) => ({ confiance: 'prouve', sources }), indice = { confiance: 'probable', sources: ['arbre en ligne'] };
 const personne = (a, prenoms, plus = {}) => V.proposer(a, { nom: 'Roux', prenoms, sexe: 'M', avis: 'Sûr.', preuves: 'Acte.', ...plus }).id;
 const statut = (a, id) => V.dossier(a, id).individu.statut, statuts = (a, ...l) => l.map((id) => statut(a, id));

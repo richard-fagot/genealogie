@@ -10,7 +10,7 @@ Rôle : garder registres, vues, actes, mentions, recherches et images. Ne rien r
 
 ## Usage
 ```
-echo '{"site":"ad31","commune":"Gensac","type":"mariages","debut":1843,"fin":1852,"cote":"1E3","pays":"France","region":"Occitanie","departement":"Haute-Garonne","url":"…"}' | ./gen memoire registre
+echo '{"site":"ad31","commune":"Valfictif","type":"mariages","debut":1843,"fin":1852,"cote":"1E3","pays":"France","region":"Occitanie","departement":"Haute-Garonne","url":"…"}' | ./gen memoire registre
 echo '{"registre":1,"numero":112,"tuiles":"/chemin","colonnes":4,"lignes":3,"date_debut":"12 mai 1845"}' | ./gen memoire vue
 ```
 **Registre** : reconnu par site et cote, jamais par son adresse (décision 039). Registre ou vue connus : seul le vide se remplit ; corriger demande l'`id`. « À trancher » : `"id":12` (c'est lui) ou `"distinct_de":[12]`. Contrôle : `./gen memoire registres`, puis `situer-registres` pour les lieux, liste relue par l'utilisateur. Acte sur la mauvaise page : `deplacer-actes`. Deux années d'une même cote = deux registres (`distinct_de`), sinon leurs vues de même numéro fusionnent.

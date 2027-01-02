@@ -98,7 +98,7 @@ function parRegle(a, l) {
 const opposees = (l) => { const d = l.filter((f) => f.date).map((f) => lireDate(f.date)); return d.length > 1 && Math.max(...d.map((x) => x.min)) > Math.min(...d.map((x) => x.max)); };
 
 const lieuBrut = (f) => f.brute ? f.lieuBrut : f.lieu, morceaux = (t) => t.split(/[,()]/).map(plat).filter(Boolean);
-/** « Gensac » et « Gensac, Gironde » : le même lieu, écrit autrement. */
+/** « Valfictif » et « Valfictif, Gironde » : le même lieu, écrit autrement. */
 const memeLieu = (x, y) => { const [p, q] = [morceaux(x), morceaux(y)].sort((s, u) => s.length - u.length); return p.every((m) => q.includes(m)); };
 /** Lieux d'un même événement, s'ils se contredisent ou si l'un d'eux a été choisi ; sinon null. */
 function lieuxDe(a, l, choisi) {

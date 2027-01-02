@@ -16,8 +16,8 @@ import { OUVERTS, ouvrirSites } from './sites-essai.js';
 const ICI = dirname(fileURLToPath(import.meta.url)), neuf = () => { const p = mkdtempSync(join(tmpdir(), 'col-')); return ouvrirSites(Object.assign(ouvrirArbre('essai', p), { parent: p }), [OUVERTS, ['AD59', 'AD80', 'Agatha']], [SITES, ['AD59']]); };
 const SITES = '| Nord (AD59), nord.fr | x | ASSISTÉ | 3 vues par jour |\n| Aveyron (AD12), aveyron.fr | x | MANUEL | |';
 /** Un mariage auquel rien ne manque. */
-const marier = (x) => ({ type: 'mariage', lieu: 'Dixmude', ...x, donnees: [0, 1].map((de) => ({ de, nature: 'MARIAGE', date: x.date, passage: x.texte.split(' ')[0] })) });
-const page = (x = {}) => ({ registre: { site: 'AD59', commune: 'Dixmude', cote: 'C', type: 'mariages' }, vue: { numero: 4 }, actes: [marier({ date: '1729', texte: 'Pierre et Marie', zone: [0, 0, 50, 20], mentions: [{ role: 'epoux', nom: 'Verdagh', prenoms: 'Pierre' }, { role: 'epouse', prenoms: 'Marie' }] })], ...x });
+const marier = (x) => ({ type: 'mariage', lieu: 'Fictimude', ...x, donnees: [0, 1].map((de) => ({ de, nature: 'MARIAGE', date: x.date, passage: x.texte.split(' ')[0] })) });
+const page = (x = {}) => ({ registre: { site: 'AD59', commune: 'Fictimude', cote: 'C', type: 'mariages' }, vue: { numero: 4 }, actes: [marier({ date: '1729', texte: 'Pierre et Marie', zone: [0, 0, 50, 20], mentions: [{ role: 'epoux', nom: 'Verdagh', prenoms: 'Pierre' }, { role: 'epouse', prenoms: 'Marie' }] })], ...x });
 const fini = (p) => new Promise((r) => p.on('exit', (code, signal) => r(signal ?? code)));
 
 test('la limite de la mission est refusée par la commande, et ne se rallonge pas en reprenant le site', async () => {
@@ -27,7 +27,7 @@ test('la limite de la mission est refusée par la commande, et ne se rallonge pa
   C.rendre(a, 'AD59', 'x', SITES); assert.equal(C.prendre(a, 'AD59', 'y', SITES, 2).reste, 1, 'la limite du site l’emporte');
 });
 test('un dépôt dit de quelle page il parle, avant et après écriture', async () => {
-  const a = neuf(); C.prendre(a, 'AD59', 'x', OUVERTS); const { nom } = await C.deposer(a, page(), 'x'), attendu = { agent: 'x', commune: 'Dixmude', cote: 'C', vue: 4, actes: 1 };
+  const a = neuf(); C.prendre(a, 'AD59', 'x', OUVERTS); const { nom } = await C.deposer(a, page(), 'x'), attendu = { agent: 'x', commune: 'Fictimude', cote: 'C', vue: 4, actes: 1 };
   assert.deepEqual(C.pageDeposee(a, nom), attendu); await C.vider(a); assert.deepEqual(C.pageDeposee(a, nom), attendu); const [l] = lister([a]).lignes; assert.deepEqual([l.auteur, l.contexte, l.agent], ['Claude', 'agent de recherche', 'x']); assert.match(l.action, /^Dépôt d’un agent écrit \(1 acte relevé\)/); assert.equal(C.pageDeposee(a, 'inconnu.json'), null);
 });
 test('un acte déjà transcrit, relu : son texte ne bouge pas, la seconde lecture est gardée une fois dans l’audit', async () => {
@@ -64,22 +64,22 @@ test('un dépôt fautif est refusé tout de suite, avec sa raison', async () => 
   await assert.rejects(C.deposer(a, page(), 'y'), /prends d'abord/); await non(page({ extra: 1 }), /Clés inconnues/); await non(page({ vue: { numero: 4 }, actes: [{ type: 'mariage', zone: [0, 0, 9, 9] }] }), /sans texte/);
   await non(page({ actes: [{ type: 'mariage', texte: 'x' }] }), /zone/); await non(page({ actes: [{ ...page().actes[0], zone: [90, 0, 20, 9] }] }), /Zone attendue/); await non(page({ registre: { site: 'AD59', commune: 'H' } }), /cote/); await non(page({ actes: [{ id: 99, zone: [0, 0, 9, 9] }] }), /inconnu/);
   assert.equal(C.etatFile(a).attente, 0); assert.equal(M.compter(a).actes, 0);
-  await C.deposer(a, { site: 'AD59', recherche: { nom: 'Verdagh', lieu: 'Dixmude', issue: 'incomplet', sans_personne: 'essai' } }, 'x'); assert.equal((await C.vider(a)).faits, 1, 'une recherche sans registre se note');
+  await C.deposer(a, { site: 'AD59', recherche: { nom: 'Verdagh', lieu: 'Fictimude', issue: 'incomplet', sans_personne: 'essai' } }, 'x'); assert.equal((await C.vider(a)).faits, 1, 'une recherche sans registre se note');
 });
 test('une réponse oubliée est refusée à l’agent, qui a encore la page sous les yeux ; rien n’entre dans la file', async () => {
   const a = neuf(), p = page(); C.prendre(a, 'AD59', 'x', OUVERTS); p.actes[0].donnees.pop(); await assert.rejects(C.deposer(a, p, 'x'), /Lecture incomplète : Marie : mariage/); assert.equal(C.etatFile(a).attente, 0);
   await C.deposer(a, { ...p, actes: [{ ...p.actes[0], donnees: [...p.actes[0].donnees, { de: 1, nature: 'MARIAGE', statut: 'illisible', motif: 'Encre passée' }] }] }, 'x'); await C.vider(a); assert.equal(M.lireActe(a, 1).mentions.length, 2);
 });
 test('une recherche déposée peut dire quel acte de qui elle visait', async () => {
-  const a = neuf(); C.prendre(a, 'AD59', 'x', OUVERTS); const { id } = V.proposer(a, { nom: 'Verdagh', prenoms: 'Pierre', sexe: 'M' }), r = { nom: 'Verdagh', lieu: 'Dixmude', issue: 'lacune' }, pour = (element, individu = id.slice(0, 8)) => ({ ...r, pour: [{ individu, element }] });
+  const a = neuf(); C.prendre(a, 'AD59', 'x', OUVERTS); const { id } = V.proposer(a, { nom: 'Verdagh', prenoms: 'Pierre', sexe: 'M' }), r = { nom: 'Verdagh', lieu: 'Fictimude', issue: 'lacune' }, pour = (element, individu = id.slice(0, 8)) => ({ ...r, pour: [{ individu, element }] });
   await assert.rejects(C.deposer(a, page({ recherche: pour('bateme') }), 'x'), /Élément inconnu : « bateme »/); await assert.rejects(C.deposer(a, page({ recherche: pour('mariage', 'ffffffff') }), 'x'), /Aucun individu/);
   assert.equal(C.etatFile(a).attente, 0); await C.deposer(a, page({ recherche: pour('mariage') }), 'x'); assert.deepEqual(await C.vider(a), { faits: 1, dejaLus: 0, refuses: 0 });
   assert.deepEqual(V.recherchesDe(a, id).map((x) => x.elements), [['mariage']]);
 });
 test('rejouer une page ne double rien et n\'écrase rien ; l\'image suit', async () => {
   const a = neuf(), f = join(a.dossier, 'p.png'); await sharp({ create: { width: 30, height: 30, channels: 3, background: 'white' } }).png().toFile(f); C.prendre(a, 'AD59', 'x', OUVERTS);
-  const r = M.enregistrerRegistre(a, { site: 'AD59', commune: 'Dixmude', cote: 'C', type: 'mariages, relus par l’utilisateur' }), v = (await M.enregistrerVue(a, { registre: r, numero: 4, releve: 'complet', note: 'ancienne' })).id;
-  await C.deposer(a, page({ vue: { numero: 4, releve: 'partiel', note: 'neuve', fichier: f }, recherche: { nom: 'Verdagh', lieu: 'Dixmude', issue: 'trouve', sans_personne: 'essai' } }), 'x'); await C.deposer(a, page(), 'x'); await C.deposer(a, page(), 'x');
+  const r = M.enregistrerRegistre(a, { site: 'AD59', commune: 'Fictimude', cote: 'C', type: 'mariages, relus par l’utilisateur' }), v = (await M.enregistrerVue(a, { registre: r, numero: 4, releve: 'complet', note: 'ancienne' })).id;
+  await C.deposer(a, page({ vue: { numero: 4, releve: 'partiel', note: 'neuve', fichier: f }, recherche: { nom: 'Verdagh', lieu: 'Fictimude', issue: 'trouve', sans_personne: 'essai' } }), 'x'); await C.deposer(a, page(), 'x'); await C.deposer(a, page(), 'x');
   const l = []; assert.deepEqual(await C.vider(a, (t) => l.push(t)), { faits: 2, dejaLus: 1, refuses: 0 }); assert.match(l[1], /déjà connus A1/);
   assert.equal(M.compter(a).actes, 1); const x = M.lireVue(a, v); assert.equal(x.releve, 'complet'); assert.equal(x.note, 'ancienne ; neuve'); assert.ok(existsSync(join(a.dossier, x.image))); assert.equal(readdirSync(join(a.dossier, 'file/images')).length, 0);
   assert.equal(M.lireActe(a, 1).vues[0].registre, 'mariages, relus par l’utilisateur');

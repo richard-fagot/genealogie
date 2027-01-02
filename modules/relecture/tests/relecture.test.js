@@ -14,7 +14,7 @@ import { commandes, surveiller } from '../contrat.js';
 const enregistrerActe = sansPorte(poserBrut);
 
 function monter() {
-  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'rel-'))), n = enregistrerActe(a, { type: 'naissance', date: '3 août 1916', lieu: 'Lambres', texte: 'Bagot Pierre, le trois aout', doutes: 'Mois incertain.', lecture: 'complete', mentions: [{ nom: 'Bagot', prenoms: 'Pierre', role: 'enfant' }] });
+  const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'rel-'))), n = enregistrerActe(a, { type: 'naissance', date: '3 août 1916', lieu: 'Fictilambre', texte: 'Bagot Pierre, le trois aout', doutes: 'Mois incertain.', lecture: 'complete', mentions: [{ nom: 'Bagot', prenoms: 'Pierre', role: 'enfant' }] });
   const dire = (texte, o = {}) => { const id = commenter(a, n.id, { texte, ...o }); transmettre(a, n.id); return id; };
   return { a, n: n.id, m: n.mentions[0], dire, fils: () => informations(a, n.id).commentaires };
 }
@@ -40,7 +40,7 @@ test('un commentaire transmis reçoit sa réponse et la correction, sur cet acte
 test('une réponse incomplète ou une correction inapplicable n\'écrit rien, et le commentaire reste en attente', async () => {
   for (const [r, motif] of [[{ reponses: [] }, /sans réponse/], [{ remplacements: [{ champ: 'texte', avant: 'absent', apres: 'x' }] }, /inapplicable/], [{ remplacements: [{ champ: 'texte', avant: 't', apres: 'x' }] }, /inapplicable/], [{ mentions: [{ id: 999, nom: 'X' }] }, /pas de cet acte/]]) {
     const { a, n, dire, fils } = monter(); dire('Relis'); const s = surveiller(a, { executer: faux((d) => ({ reponses: d.a_traiter.map((x) => ({ fil: x.fil, texte: 'Oui.' })), champs: { lieu: 'Ailleurs' }, ...r })) });
-    s.prevenir(n); await s.attendre(); assert.equal(s.etat(n).etat, 'echec'); assert.match(s.etat(n).raison, motif); assert.equal(lireActe(a, n).lieu, 'Lambres'); assert.equal(fils()[0].messages.length, 1); assert.match(commandes.bilan.faire(a), /ÉCHEC/);
+    s.prevenir(n); await s.attendre(); assert.equal(s.etat(n).etat, 'echec'); assert.match(s.etat(n).raison, motif); assert.equal(lireActe(a, n).lieu, 'Fictilambre'); assert.equal(fils()[0].messages.length, 1); assert.match(commandes.bilan.faire(a), /ÉCHEC/);
   }
 });
 test('Claude en panne : l\'échec est dit, réessayer suffit ; un site relancé reprend ce qui attend', async () => {
@@ -51,8 +51,8 @@ test('Claude en panne : l\'échec est dit, réessayer suffit ; un site relancé 
 });
 test('un acte ou un fil modifié pendant la relecture est relu, jamais écrasé', async () => {
   const { a, n, dire, fils } = monter(), f = dire('Premier'); let tour = 0;
-  const s = surveiller(a, { executer: faux((d) => { tour++; if (tour === 1) enregistrerActe(a, { id: n, lieu: 'Douai' }); if (tour === 2) { commenter(a, n, { fil: f, texte: 'Et aussi ceci' }); transmettre(a, n); } return { reponses: d.a_traiter.map((x) => ({ fil: x.fil, texte: `Tour ${tour}` })) }; }) });
-  s.prevenir(n); await s.attendre(); assert.equal(tour, 3); assert.equal(lireActe(a, n).lieu, 'Douai'); assert.deepEqual(fils()[0].messages.map((m) => m.texte), ['Premier', 'Et aussi ceci', 'Tour 3']);
+  const s = surveiller(a, { executer: faux((d) => { tour++; if (tour === 1) enregistrerActe(a, { id: n, lieu: 'Fictidouai' }); if (tour === 2) { commenter(a, n, { fil: f, texte: 'Et aussi ceci' }); transmettre(a, n); } return { reponses: d.a_traiter.map((x) => ({ fil: x.fil, texte: `Tour ${tour}` })) }; }) });
+  s.prevenir(n); await s.attendre(); assert.equal(tour, 3); assert.equal(lireActe(a, n).lieu, 'Fictidouai'); assert.deepEqual(fils()[0].messages.map((m) => m.texte), ['Premier', 'Et aussi ceci', 'Tour 3']);
 });
 test('fermer arrête Claude et n\'écrit plus rien', async () => {
   const { a, n, dire, fils } = monter(); dire('Relis'); let arrete = false, finir; const s = surveiller(a, { executer: () => ({ fin: new Promise((ok) => { finir = ok; }), arreter: () => { arrete = true; finir({ resultat: { reponses: [] }, tokens: 0 }); } }) });

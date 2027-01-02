@@ -16,6 +16,6 @@ Rôle : événements historiques et scientifiques, et le dessin des frises. Ne c
 
 ## Pièges
 - `rangerFrise` calcule les places (pur, testé : aucun chevauchement), `dessinerFrise` dessine. Une largeur de texte est estimée : la police change, l'estimation aussi.
-- Un lieu étranger doit nommer son pays : « Houtem (Furnes, Belgique) ». Sinon, pas de frise du pays.
+- Un lieu étranger doit nommer son pays : « Fictidorp (Furnes, Belgique) ». Sinon, pas de frise du pays.
 - Importance 3 = affiché d'emblée dans la fiche ; 1 et 2 sur demande.
 - Les sources sont des renvois à vérifier : les dates n'ont pas été contrôlées une à une.

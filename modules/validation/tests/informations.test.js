@@ -12,9 +12,9 @@ import * as V from '../contrat.js';
 const enregistrerActe = sansPorte(poserBrut);
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'inf-')));
-const TEXTE = 'L’an 1850 le dix neuf janvier, a comparu Jean Roux, laboureur, âgé de trente-un ans, demeurant à Gensac, père de Paul Roux.';
+const TEXTE = 'L’an 1850 le dix neuf janvier, a comparu Jean Roux, laboureur, âgé de trente-un ans, demeurant à Valfictif, père de Paul Roux.';
 function famille(a) {
-  const x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Gensac', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Paul' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean', age: '31 ans', metier: 'laboureur' }] }), s = { confiance: 'prouve', sources: [x.id] }, base = { nom: 'Roux', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.' };
+  const x = enregistrerActe(a, { type: 'naissance', date: '19 janvier 1850', lieu: 'Valfictif', texte: TEXTE, lecture: 'complete', mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Paul' }, { role: 'pere', nom: 'Roux', prenoms: 'Jean', age: '31 ans', metier: 'laboureur' }] }), s = { confiance: 'prouve', sources: [x.id] }, base = { nom: 'Roux', sexe: 'M', avis: 'Sûr.', preuves: 'Acte.' };
   const fils = V.proposer(a, { ...base, prenoms: 'Paul', faits: [{ type: 'NAISSANCE', date: '19 janvier 1850', ...s }], mentions: [{ id: x.mentions[0], confiance: 'prouve' }] }).id;
   const dossier = { ...base, prenoms: 'Jean', enfants: [{ id: fils, ...s }], faits: [{ type: 'METIER', valeur: 'laboureur', ...s }], mentions: [{ id: x.mentions[1], confiance: 'prouve' }] };
   return { x, fils, dossier, pere: V.proposer(a, dossier).id };
@@ -24,7 +24,7 @@ const juger = (a, n, d, decision) => V.verifier(a, n, [{ cle: d.cle, valeur: d.v
 
 test('chaque donnée retrouve son passage, en lettres, en chiffres ou en latin', () => {
   const lire = (t, l) => l.map(([d, f]) => t.slice(d, f)), T = chercheur(TEXTE), jean = T.personne({ nom: 'Roux', prenoms: 'Jean' });
-  assert.deepEqual(lire(TEXTE, jean), ['Jean Roux']); assert.deepEqual(lire(TEXTE, T.age('31 ans', jean)), ['trente-un ans']); assert.deepEqual(lire(TEXTE, T.date('19 janvier 1850')), ['dix neuf janvier']); assert.deepEqual(lire(TEXTE, T.lieu('Gensac (Gironde)')), ['Gensac']);
+  assert.deepEqual(lire(TEXTE, jean), ['Jean Roux']); assert.deepEqual(lire(TEXTE, T.age('31 ans', jean)), ['trente-un ans']); assert.deepEqual(lire(TEXTE, T.date('19 janvier 1850')), ['dix neuf janvier']); assert.deepEqual(lire(TEXTE, T.lieu('Valfictif (Gironde)')), ['Valfictif']);
   const l = 'junxi mariam annam Verbrugen ; décédée le 2 mai 1884, mariée le 2 mai 1906'; assert.deepEqual(lire(l, chercheur(l).personne({ nom: 'Verbrugen', prenoms: 'Maria Anna' })), ['mariam annam Verbrugen']); assert.deepEqual(lire(l, chercheur(l).date('2 mai 1906')), ['2 mai 1906']);
   assert.deepEqual(chercheur('').personne({ nom: null, prenoms: null }), []);
 });

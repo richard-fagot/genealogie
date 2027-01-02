@@ -16,8 +16,8 @@ test('fichiers livrés : complets, datés, sciences hors des fiches', () => {
 test('un ancêtre ayant vécu en Italie a la France et l\'Italie', () => {
   const f = lireFrises();
   assert.deepEqual(frisesDe(f, ['Turin (Italie)', 'Nice']), ['france', 'italie']);
-  assert.deepEqual(frisesDe(f, ['Flers (Somme)']), ['france']);
-  assert.deepEqual(frisesDe(f, ['Houtem (Furnes, Belgique)']), ['france', 'belgique']);
+  assert.deepEqual(frisesDe(f, ['Fictiflers (Somme)']), ['france']);
+  assert.deepEqual(frisesDe(f, ['Fictidorp (Furnes, Belgique)']), ['france', 'belgique']);
 });
 test('ajouter un pays = ajouter un fichier ; un événement sans source est refusé', () => {
   const d = mkdtempSync(join(tmpdir(), 'fr-')), e = { date: 'vers 1845', titre: 'T', categorie: 'c', importance: 1, source: 's' };
@@ -27,7 +27,7 @@ test('ajouter un pays = ajouter un fichier ; un événement sans source est refu
   assert.throws(() => lireFrises(d), /sans source/);
 });
 test('régimes : les pays où l’on a vécu, la France seulement si un lieu n’est pas ailleurs', () => {
-  const f = lireFrises(); assert.deepEqual([['Houtem (Furnes, Belgique)'], ['Houtem (Furnes, Belgique)', 'Dunkerque'], ['Imielno (Pologne)'], []].map((l) => regimesDe(f, l)), [['belgique'], ['belgique', 'france'], ['pologne'], ['france']]);
+  const f = lireFrises(); assert.deepEqual([['Fictidorp (Furnes, Belgique)'], ['Fictidorp (Furnes, Belgique)', 'Dunkerque'], ['Imielno (Pologne)'], []].map((l) => regimesDe(f, l)), [['belgique'], ['belgique', 'france'], ['pologne'], ['france']]);
   const d = mkdtempSync(join(tmpdir(), 'fr-')); writeFileSync(join(d, 'x.json'), JSON.stringify({ nom: 'X', reperes: ['x'], regimes: [{ debut: '1800', nom: 'R' }], evenements: [] })); assert.throws(() => lireFrises(d), /sans source/);
 });
 test('frise : deux étiquettes ne se touchent jamais, rien ne sort du cadre', () => {

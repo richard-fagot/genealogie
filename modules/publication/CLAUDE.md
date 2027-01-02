@@ -5,7 +5,7 @@ Rôle : préparer un dossier chiffré à mettre en ligne. Ne met **jamais** en l
 - **Entrée** : un « lot » de `site` (ou de `fusion`). **Sortie** : `sorties/<arbre>/publication/`.
 - **Secret** : `.secrets/<arbre>/` (hors Git, hors sauvegardes) : mot de passe et manifeste.
 - **Contrat** : `contrat.js`. **Tests** : `node --test modules/publication`.
-- **Commandes** : `./gen publication preparer | mot-de-passe | renouveler | verifier-depot`.
+- **Commandes** : `./gen publication preparer | mot-de-passe | renouveler | verifier-depot | verifier-historique`. Sans arbre sur la machine (fil du projet), les noms ne sont pas comparés : la commande le dit.
 - **Avant de partager le code** : `.githooks/` lance `controler-commit`, `controler-message` et `controler-envoi` (`interne/controles.js`, motifs dans `depot.js`). Une erreur arrête Git. Exceptions, décidées par l'utilisateur seul : `verification_ignorer` dans `arbres/.reglages.json`.
 
 ## Ce qui est retiré, avant tout calcul (`interne/filtre.js`)

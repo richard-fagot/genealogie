@@ -22,7 +22,7 @@ let teinte = 0;
 const image = (l = 400, h = 300, format = 'jpeg', plus = (s) => s) => plus(sharp({ create: { width: l, height: h, channels: 3, background: { r: (teinte = (teinte + 37) % 256), g: 80, b: teinte ^ 90 } } }))[format]().toBuffer();
 function monter() {
   const a = ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'tel-'))), moi = V.declarer(a, { origine: 'famille:1', nom: 'Roux', prenoms: 'Zoé', sexe: 'F' });
-  const jean = V.proposer(a, { nom: 'Roux', prenoms: 'Jean', sexe: 'M', enfants: [{ id: moi, confiance: 'probable', sources: ['souvenir'] }], faits: [{ type: 'NAISSANCE', date: '1850', lieu: 'Gensac', confiance: 'possible', sources: ['arbre en ligne'] }] }).id;
+  const jean = V.proposer(a, { nom: 'Roux', prenoms: 'Jean', sexe: 'M', enfants: [{ id: moi, confiance: 'probable', sources: ['souvenir'] }], faits: [{ type: 'NAISSANCE', date: '1850', lieu: 'Valfictif', confiance: 'possible', sources: ['arbre en ligne'] }] }).id;
   const anne = V.proposer(a, { nom: 'Vidal', prenoms: 'Anne', sexe: 'F', enfants: [{ id: moi, confiance: 'probable', sources: ['souvenir'] }], unions: [{ conjoint: jean, confiance: 'probable', sources: ['souvenir'] }] }).id;
   const mettre = async (o = {}, tampons = null) => { const l = []; for (const t of tampons ?? [await image()]) l.push(await recevoir(a, t, `mariage ${l.length + 1}.jpg`)); return deposer(a, { individu: jean, element: 'mariage', avec: anne, fichiers: l.map(({ cle, nom }) => ({ cle, nom })), ...o }); };
   return { a, moi, jean, anne, mettre, carre: (e = 'mariage', id = jean) => avancement(a).personnes[id].classiques.find((c) => c.element === e) };
@@ -30,28 +30,28 @@ function monter() {
 const faux = (reponse, vus = []) => Object.assign((a, passage, demande) => { const d = JSON.parse(demande); vus.push({ passage, ...d }); return { fin: Promise.resolve().then(() => reponse(d, passage)).then((resultat) => ({ resultat, tokens: 10 })), arreter: () => {} }; }, { vus });
 const lire = async (a, executer) => { const s = surveiller(a, { executer }); s.reveiller(); await s.attendre(); return s; };
 /** Réponses complètes, d'après ce texte court. */
-const REPONSES = { donnees: [...[1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '3 mai 1875', lieu: 'Gensac', passage: 'soixante-quinze' })), { de: 1, nature: 'MERE', statut: 'absente', motif: 'Seul le père est nommé' }, ...['PERE', 'MERE'].map((nature) => ({ de: 2, nature, statut: 'absente', motif: 'Rien sur ses parents' }))],
+const REPONSES = { donnees: [...[1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '3 mai 1875', lieu: 'Valfictif', passage: 'soixante-quinze' })), { de: 1, nature: 'MERE', statut: 'absente', motif: 'Seul le père est nommé' }, ...['PERE', 'MERE'].map((nature) => ({ de: 2, nature, statut: 'absente', motif: 'Rien sur ses parents' }))],
   absentes: [{ de: 1, natures: ['LIEU_NAISSANCE', 'METIER', 'LIEU', 'CONTRAT', 'MARGE'] }, { de: 2, natures: ['AGE', 'LIEU_NAISSANCE', 'METIER', 'LIEU'] }] };
 /** Ce que Claude rendrait pour le mariage de Jean et d'Anne, père de Jean cité. */
 const mariage = ({ jean, anne }, plus = {}) => ({ avis: 'C’est l’acte attendu.', autres_actes: 0, ...structuredClone(REPONSES),
-  acte: { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'L’an mil huit cent soixante-quinze\nRoux Jean, fils de Paul\net Vidal Anne', lecture: 'complete', zones: [{ page: 1, zone: [5, 10, 90, 60] }], ...plus.acte },
+  acte: { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'L’an mil huit cent soixante-quinze\nRoux Jean, fils de Paul\net Vidal Anne', lecture: 'complete', zones: [{ page: 1, zone: [5, 10, 90, 60] }], ...plus.acte },
   personnes: [{ n: 1, role: 'époux', nom: 'Roux', prenoms: 'Jean', sexe: 'M', age: '25 ans', qui: jean.slice(0, 8), confiance: 'prouve' }, { n: 2, role: 'epouse', nom: 'Vidal', prenoms: 'Anne', sexe: 'F', qui: anne.slice(0, 8), confiance: 'probable', raison: 'Âge absent.' }, { n: 3, role: 'Père de l’époux', nom: 'Roux', prenoms: 'Paul', sexe: 'M', qui: 'nouvelle', confiance: 'prouve' }, { n: 4, role: 'temoin', nom: 'Petit', prenoms: 'Luc', qui: 'nouvelle', confiance: 'prouve' }],
-  faits: [{ de: 1, type: 'NAISSANCE', date: '1850', lieu: 'Gensac' }, { de: 1, type: 'METIER', valeur: 'tisserand', date: '1875' }, { de: 4, type: 'METIER', valeur: 'maçon' }],
-  liens: [{ enfant: 1, parent: 3, role: 'pere' }], couples: [{ a: 1, b: 2, type: 'MARIAGE', date: '3 mai 1875', lieu: 'Gensac' }],
-  reperes: [{ page: 1, zone: [5, 10, 90, 30], lignes: [{ debut: 'L’an mil' }, { debut: 'Roux Jean' }, { debut: 'et Vidal', droite: 40 }] }], signatures: [{ page: 1, zone: [10, 60, 20, 10], lu: 'Roux', role: 'époux', personne: 1, confiance: 'prouve', raison: 'Nom lu.' }], ...plus, ...(plus.acte && { acte: { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'L’an mil huit cent soixante-quinze\nRoux Jean, fils de Paul\net Vidal Anne', lecture: 'complete', zones: [{ page: 1, zone: [5, 10, 90, 60] }], ...plus.acte } }) });
+  faits: [{ de: 1, type: 'NAISSANCE', date: '1850', lieu: 'Valfictif' }, { de: 1, type: 'METIER', valeur: 'tisserand', date: '1875' }, { de: 4, type: 'METIER', valeur: 'maçon' }],
+  liens: [{ enfant: 1, parent: 3, role: 'pere' }], couples: [{ a: 1, b: 2, type: 'MARIAGE', date: '3 mai 1875', lieu: 'Valfictif' }],
+  reperes: [{ page: 1, zone: [5, 10, 90, 30], lignes: [{ debut: 'L’an mil' }, { debut: 'Roux Jean' }, { debut: 'et Vidal', droite: 40 }] }], signatures: [{ page: 1, zone: [10, 60, 20, 10], lu: 'Roux', role: 'époux', personne: 1, confiance: 'prouve', raison: 'Nom lu.' }], ...plus, ...(plus.acte && { acte: { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'L’an mil huit cent soixante-quinze\nRoux Jean, fils de Paul\net Vidal Anne', lecture: 'complete', zones: [{ page: 1, zone: [5, 10, 90, 60] }], ...plus.acte } }) });
 
 test('un document déposé devient un acte à valider : personnes, faits, recherche ; rien n\'est validé, rien n\'est effacé', async () => {
   const m = monter(), { a, jean, anne, moi } = m; assert.equal(m.carre().etat, 'a_chercher');
-  const { id } = await m.mettre({ provenance: 'mairie de Gensac' }), ex = faux(() => mariage(m)); assert.equal(lister(a, jean)[0].etat, 'attente'); assert.ok(existsSync(imageDe(a, id, 1)));
+  const { id } = await m.mettre({ provenance: 'mairie de Valfictif' }), ex = faux(() => mariage(m)); assert.equal(lister(a, jean)[0].etat, 'attente'); assert.ok(existsSync(imageDe(a, id, 1)));
   const s = await lire(a, ex); assert.equal(s.etat(id), 'lu');
   const [d] = lister(a, jean), x = lireActe(a, d.acte); assert.equal(d.sien, true); assert.ok(!('message' in d), 'la fiche ne dit rien de l’avis'); assert.deepEqual(V.informations(a, d.acte).commentaires.map((f) => f.messages.map((y) => [y.auteur, y.texte])), [[['Claude', 'C’est l’acte attendu.\nAjouté comme candidat : Paul ROUX.']]]);
-  assert.deepEqual(x.mentions.map((y) => y.role), ['epoux', 'epouse', 'pere_epoux', 'temoin']); assert.deepEqual(x.vues.map((v) => v.zone), [[5, 10, 90, 60]]); assert.ok(existsSync(join(a.dossier, x.vues[0].image))); assert.match(x.sans_localisation, /mairie de Gensac/); assert.equal(x.vues[0].signatures.length, 1);
+  assert.deepEqual(x.mentions.map((y) => y.role), ['epoux', 'epouse', 'pere_epoux', 'temoin']); assert.deepEqual(x.vues.map((v) => v.zone), [[5, 10, 90, 60]]); assert.ok(existsSync(join(a.dossier, x.vues[0].image))); assert.match(x.sans_localisation, /mairie de Valfictif/); assert.equal(x.vues[0].signatures.length, 1);
   assert.equal(m.carre().etat, 'douteux', 'Anne n’est que probable'); assert.deepEqual(m.carre().actes, [x.id]);
   const f = V.dossier(a, jean); assert.deepEqual(f.faits.map((y) => [y.type, y.statut, y.sources.map((z) => z.acte ?? z.libelle)]), [['NAISSANCE', 'propose', ['arbre en ligne', x.id]], ['METIER', 'propose', [x.id]]]);
   assert.equal(f.filiations.length, 2, 'lien vers sa fille gardé, père ajouté'); assert.equal(f.unions.length, 1); assert.deepEqual(f.unions[0].faits.map((y) => [y.type, y.date]), [['MARIAGE', '3 mai 1875']]);
   const paul = f.filiations.find((y) => y.enfant === jean).parent; assert.equal(V.dossier(a, paul).individu.statut, 'en_cours'); assert.equal(V.dossier(a, anne).mentions[0].note, 'Âge absent.');
   assert.equal(V.lireIndividus(a, ['valide', 'en_cours']).individus.length, 4, 'le témoin n’est qu’une mention'); assert.equal(V.informations(a, x.id).valides, 0); assert.deepEqual(V.lireIndividus(a).individus.map((i) => i.id), [moi]);
-  const [r] = V.recherchesDe(a, jean); assert.equal(r.issue, 'trouve'); assert.equal(r.par, 'Utilisateur'); assert.match(r.ou, /mairie de Gensac/); assert.ok(readdirSync(join(a.dossier, 'fiches/individus')).some((y) => /paul/i.test(y)));
+  const [r] = V.recherchesDe(a, jean); assert.equal(r.issue, 'trouve'); assert.equal(r.par, 'Utilisateur'); assert.match(r.ou, /mairie de Valfictif/); assert.ok(readdirSync(join(a.dossier, 'fiches/individus')).some((y) => /paul/i.test(y)));
   assert.equal(vuesAvecImage(a)[0].releve, 'complet'); assert.equal(existsSync(join(a.dossier, 'televersements', String(id))), false, 'la page est dans la mémoire');
   noterVu(a, id); assert.deepEqual(lister(a, jean), []); assert.equal(ex.vus.length, 1); assert.match(ex.vus[0].attendu, /mariage de Jean ROUX avec Anne VIDAL/); assert.equal(ex.vus[0].personnes_de_l_arbre.length, 3);
 });
@@ -63,9 +63,9 @@ test('une réponse oubliée : Claude est renvoyé avec la seule liste des manque
   assert.deepEqual(muet.vus.map((v) => v.passage), ['acte', 'manques', 'manques']); assert.equal(compter(n.a).actes, 1); assert.match(commandes.bilan.faire(n.a), /sans réponse après deux renvois : Anne Vidal : mariage/);
 });
 test('une naissance calculée d’après l’âge va sur la fiche, jamais parmi ce que l’acte écrit ; son lieu, si', () => {
-  const r = { acte: { texte: 'Jean Roux, âgé de trente ans, né à Gensac' }, personnes: [{ n: 1, role: 'epoux' }], faits: [{ de: 1, type: 'NAISSANCE', date: 'vers 1845', lieu: 'Gensac', passage: 'âgé de trente ans, né à Gensac' }] };
-  assert.deepEqual(reponsesDe(r).donnees, [{ de: 0, nature: 'LIEU_NAISSANCE', valeur: 'Gensac', passage: 'âgé de trente ans, né à Gensac' }]);
-  r.faits[0] = { de: 1, type: 'NAISSANCE', date: '3 mai 1845', lieu: 'Gensac', passage: 'né hier' }; assert.deepEqual(reponsesDe(r).donnees.map((d) => [d.nature, d.date]), [['NAISSANCE', '3 mai 1845']]);
+  const r = { acte: { texte: 'Jean Roux, âgé de trente ans, né à Valfictif' }, personnes: [{ n: 1, role: 'epoux' }], faits: [{ de: 1, type: 'NAISSANCE', date: 'vers 1845', lieu: 'Valfictif', passage: 'âgé de trente ans, né à Valfictif' }] };
+  assert.deepEqual(reponsesDe(r).donnees, [{ de: 0, nature: 'LIEU_NAISSANCE', valeur: 'Valfictif', passage: 'âgé de trente ans, né à Valfictif' }]);
+  r.faits[0] = { de: 1, type: 'NAISSANCE', date: '3 mai 1845', lieu: 'Valfictif', passage: 'né hier' }; assert.deepEqual(reponsesDe(r).donnees.map((d) => [d.nature, d.date]), [['NAISSANCE', '3 mai 1845']]);
 });
 test('un acte validé ensuite par l’utilisateur fait entrer les personnes, comme d\'habitude', async () => {
   const m = monter(), { a, jean } = m; await m.mettre(); const r = mariage(m); r.personnes[1].confiance = 'prouve'; await lire(a, faux(() => r)); assert.equal(m.carre().etat, 'a_valider');
@@ -73,8 +73,8 @@ test('un acte validé ensuite par l’utilisateur fait entrer les personnes, com
   assert.equal(m.carre().etat, 'valide'); assert.equal(V.dossier(a, jean).individu.statut, 'valide');
 });
 test('page de registre : la cote est reconnue, les autres actes sont transcrits ensuite, sans rattacher personne', async () => {
-  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Gensac', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Tavel', prenoms: 'Guy' }, { role: 'epouse', nom: 'Noir', prenoms: 'Eve' }], donnees: [1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '4 mai 1875', passage: 'Autre' })), absentes: [1, 2].map((de) => ({ de, natures: ['AGE', 'LIEU_NAISSANCE', 'PERE', 'MERE'] })) };
-  const provenance = { site: 'AD31', depot: 'Archives de la Haute-Garonne', cote: '1E3', commune: 'Gensac', registre: 'mariages', debut: 1873, fin: 1882, vues: [{ page: 1, numero: 112 }] };
+  const m = monter(), { a } = m, { id } = await m.mettre(), autre = { type: 'mariage', date: '4 mai 1875', lieu: 'Valfictif', texte: 'Autre', lecture: 'complete', zones: [{ page: 1, zone: [5, 70, 90, 30] }], personnes: [{ role: 'epoux', nom: 'Tavel', prenoms: 'Guy' }, { role: 'epouse', nom: 'Noir', prenoms: 'Eve' }], donnees: [1, 2].map((de) => ({ de, nature: 'MARIAGE', date: '4 mai 1875', passage: 'Autre' })), absentes: [1, 2].map((de) => ({ de, natures: ['AGE', 'LIEU_NAISSANCE', 'PERE', 'MERE'] })) };
+  const provenance = { site: 'AD31', depot: 'Archives de la Haute-Garonne', cote: '1E3', commune: 'Valfictif', registre: 'mariages', debut: 1873, fin: 1882, vues: [{ page: 1, numero: 112 }] };
   const ex = faux((d, passage) => passage === 'acte' ? mariage(m, { autres_actes: 1, provenance }) : { actes: [autre], complet: true, suite: ['Un Roux témoin.'] }); await lire(a, ex);
   assert.deepEqual(ex.vus.map((v) => v.passage), ['acte', 'reste']); assert.equal(ex.vus[1].deja_transcrits[0].ou[0].page, 1); const [v] = vuesAvecImage(a); assert.equal(v.numero, 112); assert.equal(v.cote, '1E3'); assert.equal(v.releve, 'complet'); assert.equal(v.actes.length, 2);
   assert.equal(lireActe(a, v.actes[0]).sans_localisation, null); assert.match(commandes.bilan.faire(a), new RegExp(`À FAIRE n° ${id}.*Un Roux témoin`)); commandes.fait.faire(a, {}, [String(id)]); assert.doesNotMatch(commandes.bilan.faire(a), /À FAIRE/);
@@ -85,20 +85,20 @@ test('image déjà connue : Claude n\'est pas appelé ; acte déjà en base : l\
   await m.mettre(); await lire(a, faux(() => mariage(m, { acte_connu: n, personnes: lireActe(a, n).mentions.map((y, i) => ({ n: i + 1, mention: y.id, role: y.role })), faits: [], liens: [], couples: [] }))); assert.equal(compter(a).actes, 1); assert.equal(lireActe(a, n).vues.length, 2);
 });
 test('acte sans image : elle s\'ajoute, la transcription ne bouge pas, l\'écart devient un doute', async () => {
-  const m = monter(), { a, jean } = m, x = enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'Transcrit par l’utilisateur', lecture: 'complete', mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }] }); V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] });
+  const m = monter(), { a, jean } = m, x = enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'Transcrit par l’utilisateur', lecture: 'complete', mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }] }); V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] });
   await m.mettre({ acte: x.id }); const ex = faux(() => mariage(m, { acte: { doutes: 'Date lue 5 mai, écrite 3 mai.' } })); await lire(a, ex); assert.equal(ex.vus[0].acte_existant.texte, 'Transcrit par l’utilisateur');
   const seconde = audit([a], { acte: x.id }).lignes.find((z) => /seconde transcription gardée/.test(z.action)); assert.deepEqual([seconde.auteur, seconde.contexte], ['Claude', 'lecture d’un dépôt']); assert.ok(audit([a], { texte: 'soixante quinze' }).lignes.some((z) => z.id === seconde.id), 'la seconde version est gardée dans l’audit');
   const y = lireActe(a, x.id); assert.equal(y.texte, 'Transcrit par l’utilisateur'); assert.match(y.doutes, /5 mai/); assert.ok(y.vues[0].image); assert.equal(y.mentions.length, 1); assert.equal(V.dossier(a, jean).filiations.length, 1, 'rien d’autre n’est rattaché');
   await assert.rejects(m.mettre({ acte: x.id }), /a déjà son image/);
 });
 test('une page de registre déjà connue par sa cote reçoit l\'image, sans vue en double', async () => {
-  const m = monter(), { a } = m, registre = enregistrerRegistre(a, { site: 'AD31', cote: '1E3', commune: 'Gensac', type: 'mariages' }), v = await enregistrerVue(a, { registre, numero: 112, note: 'survolée' });
-  await m.mettre(); await lire(a, faux(() => mariage(m, { provenance: { site: 'AD31', cote: '1E3', commune: 'Gensac', vues: [{ page: 1, numero: 112 }] } })));
+  const m = monter(), { a } = m, registre = enregistrerRegistre(a, { site: 'AD31', cote: '1E3', commune: 'Valfictif', type: 'mariages' }), v = await enregistrerVue(a, { registre, numero: 112, note: 'survolée' });
+  await m.mettre(); await lire(a, faux(() => mariage(m, { provenance: { site: 'AD31', cote: '1E3', commune: 'Valfictif', vues: [{ page: 1, numero: 112 }] } })));
   assert.deepEqual(vuesAvecImage(a).map((y) => y.id), [v.id]);
 });
 test('acte dont la vue est notée sans image : elle la reçoit et garde sa cote', async () => {
-  const m = monter(), { a, jean } = m, registre = enregistrerRegistre(a, { site: 'AD31', cote: '1E3', commune: 'Gensac', type: 'mariages' }), v = await enregistrerVue(a, { registre, numero: 112 });
-  const x = enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'Transcrit par l’utilisateur', lecture: 'complete', vues: [v.id], zones: { [v.id]: [0, 0, 50, 50] }, mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }] }); V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] });
+  const m = monter(), { a, jean } = m, registre = enregistrerRegistre(a, { site: 'AD31', cote: '1E3', commune: 'Valfictif', type: 'mariages' }), v = await enregistrerVue(a, { registre, numero: 112 });
+  const x = enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'Transcrit par l’utilisateur', lecture: 'complete', vues: [v.id], zones: { [v.id]: [0, 0, 50, 50] }, mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }] }); V.completer(a, { id: jean, mentions: [{ id: x.mentions[0], confiance: 'prouve' }] });
   await m.mettre({ acte: x.id }); await lire(a, faux(() => mariage(m))); const { vues } = lireActe(a, x.id); assert.deepEqual(vues.map((y) => [y.id, y.cote, y.numero, !!y.image]), [[v.id, '1E3', 112, true]]);
 });
 test('réponse inutilisable : rien n\'est écrit, le fichier reste, « Réessayer » suffit', async () => {
@@ -157,8 +157,8 @@ test('mariage : le dépôt se voit chez les deux époux, l\'acte passe dans l\'a
   assert.equal(V.informations(b, m.carre(b, elle).actes[0]).valides, 0, 'à valider là-bas aussi'); assert.equal(await commandes.partager.faire(a, {}, [`A${m.carre(a, lui).actes[0]}`]), 'Rien à porter ailleurs.'); assert.equal(compter(b).actes, 1);
 });
 test('mariage déjà connu dans l\'autre arbre : il n\'y reçoit que son image', async () => {
-  const m = deuxArbres(), { a, b, lui, elle } = m, ids = [a, b].map((x) => { const r = enregistrerActe(x, { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'Transcrit par l’utilisateur', lecture: 'complete', sans_localisation: 'papiers', mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne' }] });
-    V.completer(x, { id: elle, mentions: [{ id: r.mentions[1], confiance: 'prouve' }], unions: [{ conjoint: lui, confiance: 'prouve', sources: [r.id], faits: [{ type: 'MARIAGE', date: '3 mai 1875', lieu: 'Gensac', confiance: 'prouve', sources: [r.id] }] }] }); return r.id; });
+  const m = deuxArbres(), { a, b, lui, elle } = m, ids = [a, b].map((x) => { const r = enregistrerActe(x, { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'Transcrit par l’utilisateur', lecture: 'complete', sans_localisation: 'papiers', mentions: [{ role: 'epoux', nom: 'Roux', prenoms: 'Jean' }, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne' }] });
+    V.completer(x, { id: elle, mentions: [{ id: r.mentions[1], confiance: 'prouve' }], unions: [{ conjoint: lui, confiance: 'prouve', sources: [r.id], faits: [{ type: 'MARIAGE', date: '3 mai 1875', lieu: 'Valfictif', confiance: 'prouve', sources: [r.id] }] }] }); return r.id; });
   assert.deepEqual(m.carre(a, lui).actes, [ids[0]], 'un seul époux rattaché : l’acte est aussi celui de l’autre');
   await poserChez(a, lui, null, { acte: ids[0] }); assert.equal(lister(a, elle).length, 1); await lire(a, faux(() => noces(m)));
   const y = lireActe(b, ids[1]); assert.equal(y.texte, 'Transcrit par l’utilisateur'); assert.ok(y.vues[0].image); assert.deepEqual(y.vues[0].zone, [5, 10, 90, 60]); assert.equal(compter(b).actes, 1); assert.deepEqual(m.noms(b), ['Anne', 'Jean', 'Louis']);
@@ -175,7 +175,7 @@ test('l\'ascendance de la racine d\'un autre arbre ne s\'écrit jamais ici, par 
 });
 
 test('acte connu dont Claude oublie les numéros : chacun est reconnu, personne n’est cité deux fois ; un doute est dit', async () => {
-  const connu = (a, mentions) => enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Gensac', texte: 'Transcrit', lecture: 'complete', mentions }).id, epoux = { role: 'epoux', nom: 'Rouxe', prenoms: 'Jean Marie' };
+  const connu = (a, mentions) => enregistrerActe(a, { type: 'mariage', date: '3 mai 1875', lieu: 'Valfictif', texte: 'Transcrit', lecture: 'complete', mentions }).id, epoux = { role: 'epoux', nom: 'Rouxe', prenoms: 'Jean Marie' };
   const m = monter(), { a, jean } = m, n = connu(a, [epoux, { role: 'epouse', nom: 'Vidal', prenoms: 'Anne' }]); await m.mettre(); await lire(a, faux(() => mariage(m, { acte_connu: n })));
   assert.deepEqual(lireActe(a, n).mentions.map((y) => [y.role, y.prenoms]), [['epoux', 'Jean Marie'], ['epouse', 'Anne'], ['pere_epoux', 'Paul'], ['temoin', 'Luc']]); assert.equal(V.dossier(a, jean).mentions[0].mention.id, lireActe(a, n).mentions[0].id);
   const k = monter(), p = connu(k.a, [{ ...epoux, role: 'marié' }, { ...epoux, role: 'garçon' }]); await k.mettre(); await lire(k.a, faux(() => mariage(k, { acte_connu: p })));

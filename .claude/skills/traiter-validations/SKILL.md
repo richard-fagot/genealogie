@@ -5,6 +5,8 @@ description: Traite les commentaires et les données contestées de l'utilisateu
 
 L'utilisateur valide les actes, donc les personnes qu'ils citent, dans le site local (`./gen site ouvrir`) : ses décisions y sont appliquées aussitôt, GEDCOM compris.
 
+Lis d'abord `docs/regles-arbre.md`.
+
 0. Le site traite les commentaires transmis tout seul (module `relecture`). `./gen relecture bilan` : échecs, et suites « À FAIRE » qui dépassent l'acte (personne, lien, recherche). Traite-les, puis `./gen relecture fait <n°>`.
 1. Lance `./gen validation commentaires` : ce que la relecture a laissé. Pour chacun : rouvre l'image au seul endroit concerné, corrige l'acte (texte ou traduction : `./gen report corriger-texte` ; le reste : `./gen lecture enregistrer`, avec l'`id` de l'acte, celui de chaque personne corrigée, et rien d'autre que ce qui change) et le dossier si l'utilisateur a raison, puis réponds avec `./gen validation repondre <id> --texte "…"` : ce qui est corrigé, ou pourquoi tu lis autrement. Ne marque rien juste ni réglé : c'est à lui.
 2. Une donnée « FAUX » sans commentaire : cherche l'erreur ; si tu ne la vois pas, demande. Seule cette donnée est en cause, pas la personne.

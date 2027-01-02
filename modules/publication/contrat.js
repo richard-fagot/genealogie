@@ -62,6 +62,8 @@ export const resumer = (r) => [`${r.dossier}`,
 
 /** Noms de famille des arbres de cette machine, tous statuts compris. */
 const regles = () => ({ racine: PROJET, noms: nomsDesArbres(), ignorer: reglagesLocaux().verification_ignorer });
+/** Dans un fil du projet, aucun arbre : le contrôle ne connaît aucun nom et doit le dire. */
+const aveugle = ({ noms }, commande = 'verifier-depot') => noms.length ? null : `ATTENTION : aucun arbre sur cette machine, les noms de famille n’ont pas été comparés. À refaire là où sont les arbres : ./gen publication ${commande}`;
 /** Une erreur, pas un message : c'est elle qui arrête Git. */
 function refuser(l) {
   if (!l.length) return; const m = Map.groupBy(l, (x) => `${x.quoi} « ${x.trouve} »`);
@@ -72,16 +74,20 @@ const refuserTests = (dossiers) => { const e = essayer(dossiers, PROJET); if (e)
 export const commandes = {
   'verifier-depot': {
     sansArbre: true, long: true, aide: 'avant de partager le code : noms de tes arbres, adresses mail et chemins privés restés dans les fichiers versionnés',
-    faire: () => { refuser(verifierDepot(regles())); return 'Rien de familial dans le dépôt.'; },
+    faire: () => { const r = regles(); refuser(verifierDepot(r)); return ['Rien de familial dans le dépôt.', aveugle(r)]; },
+  },
+  'verifier-historique': {
+    sansArbre: true, long: true, aide: 'même contrôle sur chaque commit de toutes les branches connues ici, déjà envoyés compris',
+    faire: () => { const r = regles(); refuser(controlerEnvoi({ ...r, tout: true })); return ['Rien de familial dans l’historique.', aveugle(r, 'verifier-historique')]; },
   },
   'controler-commit': {
     sansArbre: true, aide: 'lancé par Git avant un commit : ce qu’il contient, l’adresse de l’auteur, les tests des modules touchés',
-    faire: () => { const { signalements, fichiers } = controlerCommit(regles()); refuser(signalements); refuserTests(testsDe(fichiers, PROJET)); return 'Contrôle du commit : rien à signaler.'; },
+    faire: () => { const { signalements, fichiers } = controlerCommit(regles()); refuser(signalements); refuserTests(testsDe(fichiers, PROJET)); return ['Contrôle du commit : rien à signaler.', aveugle(regles())]; },
   },
   'controler-message': { sansArbre: true, aide: '<fichier> lancé par Git : le message du commit ne nomme personne de l’arbre', faire: (_a, _o, [f]) => { refuser(controlerMessage(lireMessage(f), regles())); } },
   'controler-envoi': {
     sansArbre: true, aide: 'lancé par Git avant un envoi : tout le dépôt, chaque commit pas encore envoyé, tous les tests',
-    faire: () => { refuser(controlerEnvoi(regles())); refuserTests(['modules', 'commun']); return 'Contrôle de l’envoi : rien à signaler.'; },
+    faire: () => { refuser(controlerEnvoi(regles())); refuserTests(['modules', 'commun']); return ['Contrôle de l’envoi : rien à signaler.', aveugle(regles())]; },
   },
   preparer: {
     aide: '[--racine individu] [--titre "…"] prépare le dossier chiffré, sans le mettre en ligne',

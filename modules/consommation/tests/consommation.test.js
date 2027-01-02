@@ -25,7 +25,7 @@ const journal = async () => L({ type: 'user', message: { content: 'SECRET bonjou
   + dit('r2', u(1000, 200, 60), outil('t2', 'Read', { file_path: 'b.jpg' })) + rend('t2', [await image(750, 100)]) + dit('r2', u(1000, 200, 60), outil('t3', 'Bash', { command: './gen collecte deposer SECRET.json' })) + rend('t3', `Déposé : ${DEPOT}`)
   + dit('r3', u(1200, 260, 10), { type: 'text', text: 'fini' }) + L({ type: 'system', subtype: 'compact_boundary' }) + dit('r4', u(0, 500, 5), { type: 'text', text: 'suite' });
 const poser = (o, texte, nom = 's/subagents/agent-x.jsonl') => { const f = join(o.journaux, nom); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, texte); return f; };
-const connue = { page: () => ({ agent: 'relit-1', commune: 'Flers', cote: 'C', vue: 4, actes: 2 }) }, tout = (o) => JSON.stringify(['requetes', 'actions', 'images', 'pages'].map((t) => o.base.db.prepare(`SELECT * FROM ${t} ORDER BY 1,2`).all()));
+const connue = { page: () => ({ agent: 'relit-1', commune: 'Fictiflers', cote: 'C', vue: 4, actes: 2 }) }, tout = (o) => JSON.stringify(['requetes', 'actions', 'images', 'pages'].map((t) => o.base.db.prepare(`SELECT * FROM ${t} ORDER BY 1,2`).all()));
 
 test('une requête sur plusieurs lignes compte une fois, et un second relevé ne change rien', async () => {
   const o = neuf(); poser(o, await journal()); assert.equal((await relever(o.base, o.journaux, connue)).requetes, 4); const avant = tout(o), t = agreger(donnees(o.base)).total;

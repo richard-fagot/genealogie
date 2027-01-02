@@ -12,7 +12,7 @@ import { indexer, sosa } from '../../arbre/contrat.js';
 import { ouvrirReunion, ajouterArbre, proposerDoublons, traiterDecisions, annuler, reexaminer, reunir } from '../contrat.js';
 
 const racine = () => mkdtempSync(join(tmpdir(), 'fus-')), s = [{ libelle: 'Essai' }], conf = { confiance: 'declare', sources: s };
-const pers = (a, cle, prenoms, nom, sexe, naissance, x = {}) => declarer(a, { origine: cle, prenoms, nom, sexe, faits: naissance ? [{ type: 'NAISSANCE', date: naissance, lieu: 'Flers', ...conf }] : [], parents: Object.entries({ pere: x.pere, mere: x.mere }).filter(([, id]) => id).map(([role, id]) => ({ id, role, ...conf })), unions: x.conjoint ? [{ conjoint: x.conjoint, faits: [], ...conf }] : [] });
+const pers = (a, cle, prenoms, nom, sexe, naissance, x = {}) => declarer(a, { origine: cle, prenoms, nom, sexe, faits: naissance ? [{ type: 'NAISSANCE', date: naissance, lieu: 'Fictiflers', ...conf }] : [], parents: Object.entries({ pere: x.pere, mere: x.mere }).filter(([, id]) => id).map(([role, id]) => ({ id, role, ...conf })), unions: x.conjoint ? [{ conjoint: x.conjoint, faits: [], ...conf }] : [] });
 /** Arbre 1 : enfant < Rémi < Paul < Jean Commun. Arbre 2 : épouse < Luc < Jean Commun, chacun avec sa fiche. */
 function jeu(d) {
   const a = ouvrirArbre('un', d), b = ouvrirArbre('deux', d), A = {}, B = {};
@@ -87,7 +87,7 @@ test('même acte dans deux arbres : proposé malgré des prénoms différents', 
   const { enregistrerRegistre, enregistrerVue, ...M } = await import('../../memoire/contrat.js'), enregistrerActe = sansPorte(M.enregistrerActe), { proposer } = await import('../../validation/contrat.js');
   const d = racine(), r = ouvrirReunion(join(d, 'f'));
   for (const [n, prenoms] of [['un', 'Pierre'], ['deux', 'Auguste']]) {
-    const a = ouvrirArbre(n, d), v = await enregistrerVue(a, { registre: enregistrerRegistre(a, { site: 'AD59', commune: 'Flers', cote: '3 E 1' }), numero: 7 });
+    const a = ouvrirArbre(n, d), v = await enregistrerVue(a, { registre: enregistrerRegistre(a, { site: 'AD59', commune: 'Fictiflers', cote: '3 E 1' }), numero: 7 });
     const x = enregistrerActe(a, { type: 'naissance', date: '3 mai 1850', texte: 't', lecture: 'complete', zones: { [v.id]: [0, 0, 100, 50] }, vues: [v.id], mentions: [{ role: 'enfant', nom: 'Roux', prenoms }] });
     proposer(a, { nom: 'Roux', prenoms, sexe: 'M', avis: 'a', preuves: 'p', mentions: [{ id: x.mentions[0], confiance: 'probable' }], faits: [{ type: 'NAISSANCE', date: '3 mai 1850', confiance: 'prouve', sources: [x.id] }] });
     a.db.close(); await ajouterArbre(r, n, { parent: d });

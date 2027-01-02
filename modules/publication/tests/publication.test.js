@@ -14,12 +14,12 @@ import { ouvrirArbre } from '../../../commun/base.js';
 import { preparer as preparerSite } from '../../site/contrat.js';
 
 const JOUR = Date.UTC(2026, 11, 23) / 864e5, src = (n) => [{ acte: String(n) }];
-const f = (type, date, n, x = {}) => ({ type, date, lieu: 'Zutkerque', confiance: 'prouve', statut: 'valide', sources: n ? src(n) : [{ libelle: 'famille' }], ...x });
+const f = (type, date, n, x = {}) => ({ type, date, lieu: 'Fictikerque', confiance: 'prouve', statut: 'valide', sources: n ? src(n) : [{ libelle: 'famille' }], ...x });
 const p = (id, prenoms, nom, sexe, faits) => ({ id, prenoms, nom, sexe, statut: 'valide', faits, mentions: [] });
 const l = (enfant, parent, role) => ({ enfant, parent, role, nature: 'biologique', confiance: 'prouve', statut: 'valide', sources: src(3) });
-const dossier = mkdtempSync(join(tmpdir(), 'pub-')), img = join(dossier, 'Wambrechies.jpg'); writeFileSync(img, 'pixels de Wambrechies');
+const dossier = mkdtempSync(join(tmpdir(), 'pub-')), img = join(dossier, 'Fictibrechies.jpg'); writeFileSync(img, 'pixels de Fictibrechies');
 const vue = (site, x) => ({ site, image: img, recadrage: null, depot: 'Dépôt', cote: 'C', numero: 1, ...x });
-const acte = (id, date, vues, texte = 'Texte') => [String(id), { id: String(id), type: 'naissance', date, lieu: 'Zutkerque', texte, vues }];
+const acte = (id, date, vues, texte = 'Texte') => [String(id), { id: String(id), type: 'naissance', date, lieu: 'Fictikerque', texte, vues }];
 const jeu = () => ({
   nom: 'essai', individus: [
     p('viv', 'Zoé', 'Quaghebeur', 'F', [f('NAISSANCE', '1er mai 1960', 3)]), p('recent', 'Ulysse', 'Vandamme', 'M', [f('NAISSANCE', '1er mai 1930')]), p('sans', 'Xavier', 'Inconnudate', 'M', []),
@@ -75,7 +75,7 @@ test('contrôle final : un nom protégé arrête tout', () => assert.throws(() =
 test('dossier publié : aucun nom, ni dans les fichiers ni dans leurs noms ; déchiffrable avec le bon mot de passe seulement', async () => {
   const s = join(dossier, 's'), k = join(dossier, 'k'), r = await preparer(jeu(), { ...o, sortie: s, secret: k });
   const fichiers = readdirSync(s, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name));
-  const secret = K.lireSecret(k), mots = ['Quaghebeur', 'Gaspard', 'Barnabé', 'Barnab', 'Zoé', 'Zutkerque', 'Wambrechies', 'QUAGHEBEUR', secret.motDePasse, K.normaliser(secret.motDePasse)];
+  const secret = K.lireSecret(k), mots = ['Quaghebeur', 'Gaspard', 'Barnabé', 'Barnab', 'Zoé', 'Fictikerque', 'Fictibrechies', 'QUAGHEBEUR', secret.motDePasse, K.normaliser(secret.motDePasse)];
   for (const c of fichiers) { const t = c.slice(s.length) + readFileSync(c, 'utf8') + readFileSync(c, 'latin1'); for (const m of mots) assert.ok(!t.includes(m), `${m === secret.motDePasse ? 'mot de passe' : m} dans ${c}`); }
   assert.equal(statSync(join(k, 'mot-de-passe.json')).mode & 0o77, 0);
   const bon = await K.deriver(secret), nom = await K.nomOpaque(bon, 'index'), b = readFileSync(join(s, 'd', nom));
@@ -114,7 +114,7 @@ test('crochets de Git : le contenu de l’index, l’auteur, les fichiers person
   const racine = mkdtempSync(join(tmpdir(), 'cro-')), git = (...a) => execFileSync('git', a, { cwd: racine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), o = { racine, noms: ['Roux'] }, vus = (l) => l.map((x) => `${x.quoi} ${x.trouve}`), prive = ['anne', 'poste.fr'].join('@');
   git('init', '-q', '-b', 'main'); git('config', 'core.hooksPath', '/dev/null'); git('config', 'user.name', 'A'); git('config', 'user.email', '1+a@users.noreply.github.com');
   writeFileSync(join(racine, 'a.md'), 'Paul Roux'); git('add', 'a.md'); writeFileSync(join(racine, 'a.md'), 'Paul Tavel'); assert.deepEqual(vus(controlerCommit(o).signalements), ['nom de famille Roux'], 'l’index compte, pas le dossier');
-  git('commit', '-qm', 'Un'); git('add', 'a.md'); assert.deepEqual(controlerCommit(o).signalements, []); git('commit', '-qm', 'Deux'); assert.deepEqual(vus(controlerEnvoi(o)), ['nom de famille Roux'], 'corrigé ensuite, mais resté dans l’historique');
+  git('commit', '-qm', 'Un'); git('add', 'a.md'); assert.deepEqual(controlerCommit(o).signalements, []); git('commit', '-qm', 'Deux'); assert.deepEqual(vus(controlerEnvoi(o)), ['nom de famille Roux'], 'corrigé ensuite, mais resté dans l’historique'); git('update-ref', 'refs/remotes/origin/main', 'HEAD'); assert.deepEqual(vus(controlerEnvoi(o)), [], 'déjà envoyé'); assert.deepEqual(vus(controlerEnvoi({ ...o, tout: true })), ['nom de famille Roux'], 'tout : même déjà envoyé'); git('update-ref', '-d', 'refs/remotes/origin/main');
   git('config', 'user.email', prive); writeFileSync(join(racine, 'CLAUDE.local.md'), 'x'); git('add', '-f', 'CLAUDE.local.md'); assert.deepEqual(vus(controlerCommit(o).signalements), ['fichier personnel CLAUDE.local.md', `adresse de l’auteur, visible de tous ${prive}`]);
   assert.equal(controlerCommit({ ...o, ignorer: [prive] }).signalements.length, 1); assert.deepEqual(vus(controlerMessage('Fiche de Paul Roux\n# Roux', o)), ['nom de famille Roux']);
   assert.deepEqual(testsDe(['modules/publication/contrat.js', 'README.md'], join(import.meta.dirname, '../../..')), ['modules/publication', 'commun']); assert.deepEqual(testsDe(['README.md'], racine), []); assert.deepEqual(testsDe(['gen'], racine), ['modules', 'commun']);

@@ -76,7 +76,7 @@ const TOUS_MOIS = new Map([...MOIS.map((m, i) => [m, i + 1]), ...[['7bre', 9], [
 
 /**
  * Seules les dates sûres : jour, mois et année écrits ensemble, année d'au moins 1500 (en deçà, un mot manque : « mil neuf vingt trois »). « Le douze février » sans année n'y est pas, « janvier dernier » non plus.
- * @returns {{date:string, debut:number, fin:number}[]} date : « 3 septembre 1979 » ; debut et fin : place dans le texte
+ * @returns {{date:string, debut:number, fin:number}[]} date : « 6 mars 1977 » ; debut et fin : place dans le texte
  */
 export function datesDe(texte) {
   const { s, pos } = aplatir(texte ?? ''), l = [...s.matchAll(/[a-z0-9]+/g)].map((m) => ({ m: m[0], d: m.index, f: m.index + m[0].length - 1 })), r = [];

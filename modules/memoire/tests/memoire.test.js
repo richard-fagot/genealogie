@@ -16,17 +16,17 @@ const image = (f, w = 40, h = 30, c = '#a00') => sharp({ create: { width: w, hei
 
 test('un acte lu partiellement est retrouvé sans accent, par le son et par le texte', () => {
   const { a } = neuf();
-  M.enregistrerActe(a, { type: 'naissance', date: '12 mai 1843', lieu: 'Gensac', lecture: 'partielle', texte: 'par devant nous… Lefèvre, cultivateur', doutes: 'prénom illisible', mentions: [{ role: 'enfant', nom: 'Lefèvre' }] });
-  M.enregistrerActe(a, { type: 'deces', date: '1850', lieu: 'Gensac', texte: 'Témoin : Hélène Bœuf' });
-  for (const q of [{ nom: 'lefevre' }, { nom: 'Lefebvre' }, { texte: 'cultivateur' }, { nom: 'lefevre', de: 1840, a: 1845, lieu: 'gensac' }]) assert.equal(M.chercher(a, q).total, 1, JSON.stringify(q));
+  M.enregistrerActe(a, { type: 'naissance', date: '12 mai 1843', lieu: 'Valfictif', lecture: 'partielle', texte: 'par devant nous… Lefèvre, cultivateur', doutes: 'prénom illisible', mentions: [{ role: 'enfant', nom: 'Lefèvre' }] });
+  M.enregistrerActe(a, { type: 'deces', date: '1850', lieu: 'Valfictif', texte: 'Témoin : Hélène Bœuf' });
+  for (const q of [{ nom: 'lefevre' }, { nom: 'Lefebvre' }, { texte: 'cultivateur' }, { nom: 'lefevre', de: 1840, a: 1845, lieu: 'valfictif' }]) assert.equal(M.chercher(a, q).total, 1, JSON.stringify(q));
   assert.equal(M.chercher(a, { nom: 'boeuf', prenom: 'helene' }).total, 1);
   assert.equal(M.chercher(a, { nom: 'lefevre', de: 1844 }).total, 0);
   assert.equal(M.lireActe(a, 1).doutes, 'prénom illisible');
 });
 test('compléter un acte garde ses mentions ; le relever deux fois est signalé', async () => {
   const { a } = neuf();
-  const r = M.enregistrerRegistre(a, { commune: 'Gensac', cote: '1E3', url: 'https://x/1' });
-  assert.equal(M.enregistrerRegistre(a, { commune: 'Gensac', cote: '1E3', url: 'https://x/1' }), r);
+  const r = M.enregistrerRegistre(a, { commune: 'Valfictif', cote: '1E3', url: 'https://x/1' });
+  assert.equal(M.enregistrerRegistre(a, { commune: 'Valfictif', cote: '1E3', url: 'https://x/1' }), r);
   const v = (await M.enregistrerVue(a, { registre: r, numero: 5, date_debut: 'mai 1843' })).id;
   const acte = { type: 'naissance', sans_localisation: 'essai', vues: [v], mentions: [{ nom: 'Roux', prenoms: 'Jean' }] };
   const { id, mentions } = M.enregistrerActe(a, acte);
@@ -38,8 +38,8 @@ test('compléter un acte garde ses mentions ; le relever deux fois est signalé'
 });
 test('une recherche déjà faite est signalée', () => {
   const { a } = neuf();
-  M.noterRecherche(a, { nom: 'Lefèvre', lieu: 'Gensac', type: 'mariage', de: 1840, a: 1850, ou: 'AD31', trouve: false, resultat: 'rien' });
-  assert.equal(M.dejaCherche(a, { nom: 'lefebvre', lieu: 'gensac', de: 1842, a: 1845 })[0].couverte, true);
+  M.noterRecherche(a, { nom: 'Lefèvre', lieu: 'Valfictif', type: 'mariage', de: 1840, a: 1850, ou: 'AD31', trouve: false, resultat: 'rien' });
+  assert.equal(M.dejaCherche(a, { nom: 'lefebvre', lieu: 'valfictif', de: 1842, a: 1845 })[0].couverte, true);
   assert.equal(M.dejaCherche(a, { nom: 'lefevre', de: 1845, a: 1860 })[0].couverte, false);
   assert.equal(M.dejaCherche(a, { nom: 'lefevre', de: 1851, a: 1860 }).length, 0);
   assert.equal(M.dejaCherche(a, { nom: 'lefevre', lieu: 'Toulouse' }).length, 0);
@@ -57,7 +57,7 @@ test('tuiles : image entière, tuile manquante refusée ; recadrage', async () =
 });
 test('dépôt : référence, réserve, sans doublon ; image tronquée refusée', async () => {
   const { a, d } = neuf(), dep = join(d, 'depot'); mkdirSync(dep);
-  await image(join(dep, 'ad31_gensac_mariages_1843-1852_v112_reserve.jpg'));
+  await image(join(dep, 'ad31_valfictif_mariages_1843-1852_v112_reserve.jpg'));
   writeFileSync(join(dep, 'note.txt'), 'Le grand-père Amédée était forgeron');
   await sharp({ create: { width: 300, height: 300, channels: 3, background: '#0a0', noise: { type: 'gaussian', mean: 120, sigma: 50 } } }).jpeg().toFile(join(dep, 'casse.jpg'));
   truncateSync(join(dep, 'casse.jpg'), Math.floor(statSync(join(dep, 'casse.jpg')).size / 2));
@@ -84,7 +84,7 @@ test('sauvegarde et restauration identiques ; archive abîmée refusée', async 
   await assert.rejects(M.restaurer(archive, mkdtempSync(join(tmpdir(), 'gen-'))), /abîmée/);
 });
 test('issue d\'une recherche : incomplète jamais « déjà faite », remplacement par id, vues non notées signalées', async () => {
-  const { a } = neuf(), r = M.enregistrerRegistre(a, { commune: 'Gensac', type: 'mariages' }), q = { nom: 'Roux', lieu: 'Gensac', de: 1840, a: 1850 };
+  const { a } = neuf(), r = M.enregistrerRegistre(a, { commune: 'Valfictif', type: 'mariages' }), q = { nom: 'Roux', lieu: 'Valfictif', de: 1840, a: 1850 };
   await M.enregistrerVue(a, { registre: r, numero: 1 });
   const id = M.noterRecherche(a, { ...q, issue: 'incomplet', resultat: 'vue 1', registres: [r] });
   assert.equal(M.dejaCherche(a, q)[0].couverte, false); assert.deepEqual(M.registresNonNotes(a), []);
@@ -117,7 +117,7 @@ test('reindexer : un nom polonais écrit avec l’ancienne règle se retrouve, e
 });
 
 test('un acte déjà relevé est reconnu malgré la graphie ; deux actes voisins restent deux', async () => {
-  const { a } = neuf(), registre = M.enregistrerRegistre(a, { site: 'AD31', commune: 'Gensac', cote: '1E3' }), { id: vue } = await M.enregistrerVue(a, { registre, numero: 5 });
+  const { a } = neuf(), registre = M.enregistrerRegistre(a, { site: 'AD31', commune: 'Valfictif', cote: '1E3' }), { id: vue } = await M.enregistrerVue(a, { registre, numero: 5 });
   const bapteme = (prenoms, haut, plus = {}) => M.enregistrerActe(a, { type: 'bapteme', date: '3 juin 1766', vues: [vue], zones: { [vue]: [0, haut, 50, 20] }, mentions: [{ role: 'enfant', nom: 'Nodel', prenoms }], ...plus }), deja = (...x) => assert.throws(() => bapteme(...x), /^Error: Acte déjà relevé : A1\./);
   bapteme('Jean Louis', 10); deja('Jean Louis', 12); deja('Louis', 12); deja('Jean Louis', 12, { mentions: [{ role: 'enfant', nom: 'Nodell', prenoms: 'Jean Louis' }] }); deja('Jean Louis', 12, { date: '03/06/1766' });
   assert.ok(bapteme('Jean', 40).id, 'un jumeau, plus bas sur la page'); assert.ok(bapteme('Marie', 12).id, 'un autre enfant'); assert.ok(bapteme('Jean Louis', 70, { mentions: [{ role: 'enfant', nom: 'Roux', prenoms: 'Paul' }, { role: 'parrain', nom: 'Nodel', prenoms: 'Jean Louis' }] }).id);

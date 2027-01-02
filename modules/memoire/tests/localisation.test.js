@@ -12,13 +12,13 @@ import { direZone, englober } from '../interne/localisation.js';
 const M = { ...Brut, enregistrerActe: sansPorte(Brut.enregistrerActe) };
 
 const neuf = () => ouvrirArbre('essai', mkdtempSync(join(tmpdir(), 'loc-')));
-const registre = (a, x = {}) => M.enregistrerRegistre(a, { site: 'Agatha', commune: 'Houtem', type: 'mariages', debut: 1720, fin: 1774, cote: 'C1', ...x });
+const registre = (a, x = {}) => M.enregistrerRegistre(a, { site: 'Agatha', commune: 'Fictidorp', type: 'mariages', debut: 1720, fin: 1774, cote: 'C1', ...x });
 
 test('un acte se retrouve sans adresse web ni image', async () => {
   const a = neuf(), v = (await M.enregistrerVue(a, { registre: registre(a), numero: 35, url: 'https://agatha.arch.be/fr/data/images/513/513_1/0_0632_r' })).id;
   const { id } = M.enregistrerActe(a, { type: 'mariage', texte: 'x', vues: [v], zones: { [v]: [2, 77, 37, 13] } });
-  assert.equal(M.localiser(M.lireActe(a, id).vues[0]), 'Agatha › Houtem › mariages 1720-1774 › cote C1 › vue 35 (image 0_0632_r) › en bas à gauche'); assert.deepEqual(M.nonLocalises(a), []);
-  assert.match(M.commandes.chercher.faire(a, { lieu: 'houtem' })[1], /cote C1 › vue 35/);
+  assert.equal(M.localiser(M.lireActe(a, id).vues[0]), 'Agatha › Fictidorp › mariages 1720-1774 › cote C1 › vue 35 (image 0_0632_r) › en bas à gauche'); assert.deepEqual(M.nonLocalises(a), []);
+  assert.match(M.commandes.chercher.faire(a, { lieu: 'fictidorp' })[1], /cote C1 › vue 35/);
 });
 test('nouvel acte refusé sans zone, sans cote ou sans numéro ; une raison écrite l\'excuse', async () => {
   const a = neuf(), v = (await M.enregistrerVue(a, { registre: registre(a), numero: 1 })).id, nu = (await M.enregistrerVue(a, { url: 'https://exemple.org' })).id;
@@ -35,7 +35,7 @@ test('sans zone donnée, celle des lignes placées', async () => {
 });
 test('une vue survolée se retrouve par sa note', async () => {
   const a = neuf(); await M.enregistrerVue(a, { registre: registre(a), numero: 7, note: 'Nalbert, Tormelle, Ghoorde' });
-  const r = M.chercher(a, { nom: 'tormelle' }); assert.equal(r.total, 0); assert.match(r.vues[0].lieu, /vue 7/); assert.equal(M.chercher(a, { nom: 'tormelle', lieu: 'Leisele' }).vues.length, 0); assert.equal(M.chercher(a, { nom: 'ormelle' }).vues.length, 0);
+  const r = M.chercher(a, { nom: 'tormelle' }); assert.equal(r.total, 0); assert.match(r.vues[0].lieu, /vue 7/); assert.equal(M.chercher(a, { nom: 'tormelle', lieu: 'Fictikerke' }).vues.length, 0); assert.equal(M.chercher(a, { nom: 'ormelle' }).vues.length, 0);
 });
 test('retirer une image garde le texte, et le fichier s\'il sert encore', async () => {
   const a = neuf(), f = join(a.dossier, 'p.png'); await sharp({ create: { width: 60, height: 60, channels: 3, background: 'white' } }).png().toFile(f);
